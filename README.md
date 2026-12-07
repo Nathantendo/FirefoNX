@@ -7,7 +7,7 @@
 
 <h4 align="center"><b>FirefoNX</b> is open-source homebrew that runs Firefox on the original Nintendo Switch.
 <br>
-Forked from <a href="https://github.com/shodowlo/firefox-ounce">Firefox Ounce</a>.
+Forked from <a href="https://github.com/shodowlo/firefox-ounce">Firefox Ounce</a>, but patched to run on the original switch.
 <br>
 It has all the features of a standard Firefox installation — tabs, bookmarks, and extensions.</h4>
 
