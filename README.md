@@ -29,7 +29,7 @@ From source (devkitPro **switch-dev**, LKL, and `PC_OUT`):
 bash gx/build-lkl.sh && NO_TESTS=1 bash gx/build-pc.sh && bash scripts/build-switch1.sh
 ```
 
-The Switch 1 homebrew is **`gx/dist-nx/switch/firefox-nx/firefox-nx.nro`** — copy that to `sdmc:/switch/firefox-nx/`.
+The outputted `.nro` file will be at: **`gx/dist-nx/switch/firefox-nx/firefox-nx.nro`** — copy that to `sdmc:/switch/firefox-nx/`.
 
 ## License
 
