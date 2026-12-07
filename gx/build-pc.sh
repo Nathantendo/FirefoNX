@@ -54,11 +54,15 @@ cp "$SYSROOT/lib/libgxproc.so" "$OUT/libgxproc.so" || exit 1
 
 # libEGL and libGLESv2 for the guest: thunks to the host's, one per function
 # the Khronos headers declare.
-if [ -e /usr/include/GLES3/gl32.h ] && [ -e /usr/lib/aarch64-linux-gnu/libEGL.so.1 ]; then
+GX_GLES_INC=
+for d in /usr/include /usr/include/aarch64-linux-gnu; do
+	[ -e "$d/GLES3/gl32.h" ] && [ -e "$d/EGL/egl.h" ] && GX_GLES_INC=$d && break
+done
+if [ -n "$GX_GLES_INC" ] && [ -e /usr/lib/aarch64-linux-gnu/libEGL.so.1 ]; then
 	thunks() { grep -ohE "$1 [a-zA-Z0-9]+" "${@:2}" | awk '{ print $2 }' | sort -u |
 		grep -vx eglGetProcAddress | sed 's/.*/GX_THUNK(&)/'; }
-	thunks EGLAPIENTRY /usr/include/EGL/egl.h >"$OUT/egl.list"
-	thunks GL_APIENTRY /usr/include/GLES2/gl2.h /usr/include/GLES3/gl32.h >"$OUT/gles.list"
+	thunks EGLAPIENTRY "$GX_GLES_INC/EGL/egl.h" >"$OUT/egl.list"
+	thunks GL_APIENTRY "$GX_GLES_INC/GLES2/gl2.h" "$GX_GLES_INC/GLES3/gl32.h" >"$OUT/gles.list"
 	$CC -O2 -g -Wall -shared -fPIC -Wl,-soname,libEGL.so.1 \
 		-DGX_LIST="\"$OUT/egl.list\"" -DGX_PROC_ADDRESS=eglGetProcAddress \
 		"$SRC/guest/hostlib.c" -o "$SYSROOT/lib/libEGL.so.1" || exit 1
@@ -66,12 +70,21 @@ if [ -e /usr/include/GLES3/gl32.h ] && [ -e /usr/lib/aarch64-linux-gnu/libEGL.so
 		-DGX_LIST="\"$OUT/gles.list\"" \
 		"$SRC/guest/hostlib.c" -o "$SYSROOT/lib/libGLESv2.so.2" || exit 1
 	# -idirafter: the Khronos headers are with the headers of the build machine.
-	$CC -O2 -g -Wall -idirafter /usr/include "$SRC/tests/gles.c" \
+	$CC -O2 -g -Wall -idirafter "$GX_GLES_INC" "$SRC/tests/gles.c" \
 		"$SYSROOT/lib/libEGL.so.1" "$SYSROOT/lib/libGLESv2.so.2" -lm \
 		-o "$SYSROOT/bin/gles" || exit 1
 	TESTS="$TESTS gles"
 else
-	echo "no arm64 Mesa in this container: skipping gles"
+	echo "no Khronos headers ($GX_GLES_INC) or arm64 libEGL: skipping guest GLES shims"
+fi
+# firefox.ext4 copies these into /lib; without them Firefox hangs after Wayland starts.
+if [ -n "${GX_REQUIRE_GLES:-}" ] || { [ -n "${NO_TESTS:-}" ] && [ -z "${GX_ALLOW_NO_GLES:-}" ]; }; then
+	for g in libEGL.so.1 libGLESv2.so.2; do
+		[ -e "$SYSROOT/lib/$g" ] || {
+			echo "build-pc.sh: missing $SYSROOT/lib/$g (install libegl-dev + libgles-dev and libegl1:arm64)"
+			exit 1
+		}
+	done
 fi
 
 # curl and everything it is linked against, from the arm64 packages.
