@@ -2,6 +2,8 @@
 # Verify firefox.ext4 invariants (Ounce-compatible runtime on Switch hardware).
 set -eu
 IMG=${1:?path to firefox.ext4}
+STRICT=
+[ "${2:-}" = --strict ] && STRICT=1
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 # shellcheck source=firefox-ext4-ounce.env
 . "$ROOT/scripts/firefox-ext4-ounce.env"
@@ -52,6 +54,10 @@ if [ "$sha" = "$OUNCE_EXT4_SHA256" ]; then
 	echo "firefox.ext4: canonical Ounce image ($SIZE bytes, /lib: $LIBS files)"
 else
 	echo "firefox.ext4: $SIZE bytes, /lib: $LIBS files, sha256=$sha"
+	if [ -n "$STRICT" ]; then
+		echo "expected pinned sha256 $OUNCE_EXT4_SHA256"
+		exit 1
+	fi
 	echo "note: sha256 differs from pinned Ounce reference $OUNCE_EXT4_SHA256"
 fi
 sha256sum "$IMG"

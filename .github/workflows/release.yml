@@ -76,7 +76,7 @@ jobs:
       - name: Verify firefox.ext4
         run: |
           IMG=gx/dist-nx/switch/firefox-nx/firefox.ext4
-          bash scripts/verify-firefox-ext4.sh "$IMG" | tee firefox.ext4.sha256
+          bash scripts/verify-firefox-ext4.sh "$IMG" --strict | tee firefox.ext4.sha256
 
       - name: Pack gx-out for Switch build
         run: tar -cf gx-out.tar -C /work gx-out
