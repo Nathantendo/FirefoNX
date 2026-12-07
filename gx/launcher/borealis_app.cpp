@@ -41,6 +41,8 @@ brls::TabFrame* s_mainTabs = nullptr;
 std::string s_pendingLaunchUrl;
 bool s_missingPopupOffered = false;
 bool s_experimentalNoticeOffered = false;
+bool s_experimentalNoticeScheduled = false;
+brls::VoidEvent::Subscription s_experimentalNoticeSub;
 std::string s_deferredLaunchUrl;
 bool s_deferredLaunchQueued = false;
 brls::VoidEvent::Subscription s_deferredLaunchSub;
@@ -95,6 +97,22 @@ static void offerExperimentalNoticeOnce()
         return;
     s_experimentalNoticeOffered = true;
     openExperimentalNoticeDialog();
+}
+
+static void runDeferredExperimentalNotice()
+{
+    s_experimentalNoticeScheduled = false;
+    brls::Application::getRunLoopEvent()->unsubscribe(s_experimentalNoticeSub);
+    offerExperimentalNoticeOnce();
+}
+
+static void scheduleExperimentalNoticeOnce()
+{
+    if (s_experimentalNoticeScheduled || s_experimentalNoticeOffered)
+        return;
+    s_experimentalNoticeScheduled = true;
+    s_experimentalNoticeSub =
+        brls::Application::getRunLoopEvent()->subscribe([]() { runDeferredExperimentalNotice(); });
 }
 
 void refreshBookmarksTab()
@@ -541,12 +559,6 @@ brls::View* makeSettingsTab()
 class FirefoxMainActivity : public brls::Activity
 {
 public:
-    void willAppear(bool resetState) override
-    {
-        brls::Activity::willAppear(resetState);
-        offerExperimentalNoticeOnce();
-    }
-
     brls::View* createContentView() override
     {
         auto* tabs = new brls::TabFrame();
@@ -601,6 +613,7 @@ extern "C" int launcher_main(int argc, char** argv)
         update_check();
 
     brls::Application::pushActivity(new FirefoxMainActivity(), brls::TransitionAnimation::NONE);
+    scheduleExperimentalNoticeOnce();
 
     while (brls::Application::mainLoop())
         ;
