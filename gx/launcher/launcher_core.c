@@ -11,6 +11,9 @@
 #include "../keys.h"
 #include "../paths.h"
 #include "launcher_api.h"
+#ifdef GX_USE_BOREALIS
+#include "borealis_loading.h"
+#endif
 
 static struct gx_launcher_settings settings = { 0, 1, 1, { 0 }, 1, 0, 0, 0 };
 
@@ -133,13 +136,44 @@ void gx_launcher_mark_warning_seen(void)
 	remove(gx_app_path("experimental_notice.ok"));
 }
 
-static void clear_stale_launch_files(void)
+void gx_launcher_clear_launch_files(void)
 {
 	remove(gx_app_path("launch.txt"));
 	remove(gx_app_path("launch.txt.part"));
 }
 
-static int start_browser(void);
+static int write_launch_command(const char *out)
+{
+	char dir[FS_MAX_PATH], final[FS_MAX_PATH + 16], part[FS_MAX_PATH + 20];
+	FILE *f;
+
+	snprintf(dir, sizeof(dir), "%s", gx_app_dir());
+	mkdir(dir, 0777);
+	snprintf(final, sizeof(final), "%s/launch.txt", dir);
+	snprintf(part, sizeof(part), "%s/launch.txt.part", dir);
+	gx_launcher_clear_launch_files();
+	remove(part);
+	f = fopen(part, "w");
+	if (!f || fputs(out, f) < 0) {
+		if (f)
+			fclose(f);
+		remove(part);
+		gx_launcher_clear_launch_files();
+		return -1;
+	}
+	fflush(f);
+	fsync(fileno(f));
+	fclose(f);
+	remove(final);
+	if (rename(part, final)) {
+		remove(part);
+		gx_launcher_clear_launch_files();
+		return -1;
+	}
+	return 0;
+}
+
+static int start_browser(const char *command_line);
 
 int gx_launcher_preflight(void)
 {
@@ -156,7 +190,7 @@ int gx_launcher_preflight(void)
 	}
 	/* Leftover launch.txt from a cancelled reload or crash makes the next
 	 * launcher entry jump straight into a broken browser boot. */
-	clear_stale_launch_files();
+	gx_launcher_clear_launch_files();
 	return 0;
 }
 
@@ -263,20 +297,28 @@ int gx_launcher_has_firefox_image(void)
 	"@" GX_IMAGE " =" GX_PROFILE " /usr/lib/firefox-esr/firefox-esr "
 #endif
 
-#ifndef __SWITCH2__
-#define HOME_PAGE "about:blank"
-#else
-#define HOME_PAGE "about:home"
-#endif
-
-static int start_browser(void)
+static int start_browser(const char *command_line)
 {
 	char args[FS_MAX_PATH + 32];
 
+	if (!command_line || !command_line[0]) {
+		snprintf(launch_error, sizeof(launch_error), "no launch command");
+		return -1;
+	}
+	/* Tear down the launcher UI before touching launch.txt: a leftover file
+	 * from a cancelled handoff makes the next --browser start mis-read it. */
+#ifdef GX_USE_BOREALIS
+	gx_borealis_launch_loading_show();
+	gx_borealis_launcher_prepare_browser_reload();
+#endif
+	if (write_launch_command(command_line)) {
+		snprintf(launch_error, sizeof(launch_error), "cannot write launch.txt");
+		return -1;
+	}
 	gx_log_boot_begin("launcher envSetNextLoad");
 	snprintf(args, sizeof(args), "\"%s\" --browser", gx_self());
 	if (R_FAILED(envSetNextLoad(gx_self(), args))) {
-		clear_stale_launch_files();
+		gx_launcher_clear_launch_files();
 		snprintf(launch_error, sizeof(launch_error), "the loader cannot start the browser");
 		return -1;
 	}
@@ -287,7 +329,7 @@ int gx_launcher_launch(const char *url)
 {
 	static char cmd[4096], out[4600];
 	char *p, opts[256] = "";
-	FILE *f;
+
 	if (!url)
 		url = "";
 
@@ -334,33 +376,6 @@ int gx_launcher_launch(const char *url)
 			break;
 		}
 	snprintf(out, sizeof(out), "%s%s%s%s\n", opts, p, url[0] ? " " : "", url);
-	{
-		char dir[FS_MAX_PATH], final[FS_MAX_PATH + 16], part[FS_MAX_PATH + 20];
-
-		snprintf(dir, sizeof(dir), "%s", gx_app_dir());
-		mkdir(dir, 0777);
-		snprintf(final, sizeof(final), "%s/launch.txt", dir);
-		snprintf(part, sizeof(part), "%s/launch.txt.part", dir);
-		remove(part);
-		f = fopen(part, "w");
-		if (!f || fputs(out, f) < 0) {
-			if (f)
-				fclose(f);
-			remove(part);
-			clear_stale_launch_files();
-			snprintf(launch_error, sizeof(launch_error), "cannot write launch.txt");
-			return -1;
-		}
-		fflush(f);
-		fsync(fileno(f));
-		fclose(f);
-		remove(final);
-		if (rename(part, final)) {
-			remove(part);
-			clear_stale_launch_files();
-			snprintf(launch_error, sizeof(launch_error), "cannot write launch.txt");
-			return -1;
-		}
-	}
-	return start_browser();
+	(void)f;
+	return start_browser(out);
 }
