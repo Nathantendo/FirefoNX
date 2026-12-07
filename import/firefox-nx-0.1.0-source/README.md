@@ -1,7 +1,4 @@
-<!-- lang: en-GB -->
-
-<h1 align="center">
-  <br>
+<h1 align="center">  <br>
   <a href="https://github.com/Nathantendo/FirefoNX"><img src="gx/launcher/borealis_resources/img/firefox_logo.png" alt="FirefoNX" width="200"></a>
   <br>
   <b>FirefoNX</b>
@@ -12,7 +9,7 @@
 <br>
 Forked from <a href="https://github.com/shodowlo/firefox-ounce">Firefox Ounce</a>.
 <br>
-Launch it from hbmenu — tabs, bookmarks, extensions, and a familiar desktop browser experience.</h4>
+It has all the features of a standard Firefox installation — tabs, bookmarks, extensions, and a familiar desktop browser experience.</h4>
 
 <p align="center">
     <a href="https://github.com/Nathantendo/FirefoNX">
@@ -34,11 +31,9 @@ Launch it from hbmenu — tabs, bookmarks, extensions, and a familiar desktop br
 
 ## Installation
 
-FirefoNX targets **Switch 1** with **Atmosphere** or stock homebrew via **hbmenu**.
-
 Build or copy **`firefox-nx.nro`** (see [Building](#building)) and install it with **`firefox.ext4`** under `sdmc:/switch/firefox-nx/`. The system image comes from [Nathantendo/firefox_ext4](https://github.com/Nathantendo/firefox_ext4/releases) or the in-app fetch on first launch.
 
-Start hbmenu from a title that grants enough memory when possible. The launcher shows a one-time experimental-use notice on first run.
+Start the hbmenu from a title that grants enough memory when possible. The launcher shows a one-time experimental-use notice on first run.
 
 ## Features
 
