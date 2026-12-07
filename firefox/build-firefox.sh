@@ -8,9 +8,9 @@ set -u
 OUT=/work/firefox-out
 ROOT=$OUT/firefox-root
 IMAGE=$OUT/firefox-full.ext4
-QEMU=qemu-aarch64-static
-ARM=/usr/lib/aarch64-linux-gnu
-LD=$ARM/ld-linux-aarch64.so.1
+QEMU=${QEMU:-qemu-aarch64-static}
+ARM=${ARM:-/usr/lib/aarch64-linux-gnu}
+LD=${LD:-$ARM/ld-linux-aarch64.so.1}
 FF=/usr/lib/firefox-esr/firefox-esr
 
 [ -x "$FF" ] || { echo "no arm64 firefox-esr here (apt-get install firefox-esr:arm64)"; exit 1; }
@@ -60,9 +60,13 @@ while read -r l; do
   [ -e "$l" ] && cp -Lu "$l" "$ROOT/lib/" 2>/dev/null
 done <"$L"
 cp -L $LD "$ROOT/lib/ld-linux-aarch64.so.1" || exit 1
-# gx's own EGL/GLES (so firefox draws through OunceVK on the console)
+# gx's own EGL/GLES (so firefox draws through the host Wayland compositor on Switch)
 for g in libEGL.so.1 libGLESv2.so.2; do
-  [ -e /work/gx-out/sysroot/lib/$g ] && cp /work/gx-out/sysroot/lib/$g "$ROOT/lib/"
+  if [ ! -e /work/gx-out/sysroot/lib/$g ]; then
+    echo "missing /work/gx-out/sysroot/lib/$g — run NO_TESTS=1 bash gx/build-pc.sh with Mesa/GLES headers"
+    exit 1
+  fi
+  cp /work/gx-out/sysroot/lib/$g "$ROOT/lib/" || exit 1
 done
 
 echo "== GTK/glib runtime data"
