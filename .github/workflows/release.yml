@@ -199,6 +199,12 @@ jobs:
           pattern: "*build"
           merge-multiple: true
 
+      - name: CI pre-release tag
+        id: ci_tag
+        run: |
+          # Zero-padded so tags sort newest-first lexicographically (ci-000042 … ci-000001).
+          echo "tag=ci-$(printf '%06d' "$GITHUB_RUN_NUMBER")" >> "$GITHUB_OUTPUT"
+
       - name: Layout release files
         id: layout
         run: |
@@ -212,7 +218,7 @@ jobs:
           test -f "$EXT4" || { echo "missing firefox.ext4"; find . -name 'firefox.ext4' -ls; exit 1; }
           cp "$NRO" release/firefox-nx.nro
           cp "$EXT4" release/firefox.ext4
-          RELEASE_TAG="ci-${{ github.sha }}" bash scripts/ci-release-manifest.sh \
+          RELEASE_TAG="${{ steps.ci_tag.outputs.tag }}" bash scripts/ci-release-manifest.sh \
             release/firefox-nx.nro release/firefox.ext4 release/manifest.txt
           sha256sum release/firefox-nx.nro release/firefox.ext4 | tee release/SHA256SUMS
           echo "ext4_sha=$(sha256sum release/firefox.ext4 | awk '{print $1}')" >> "$GITHUB_OUTPUT"
@@ -220,7 +226,7 @@ jobs:
       - name: Upload CI pre-release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ci-${{ github.sha }}
+          tag_name: ${{ steps.ci_tag.outputs.tag }}
           name: CI build ${{ github.run_number }} (${{ github.sha }})
           prerelease: true
           make_latest: false
