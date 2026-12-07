@@ -32,22 +32,15 @@ jobs:
           path: /work/linux
           key: lkl-${{ env.LINUX_REF }}-${{ hashFiles('gx/lkl/**', 'scripts/ci-clone-linux.sh') }}
 
-      - name: Install Debian build dependencies
+      - name: Install native toolchain (LKL host tools)
         run: |
-          dpkg --add-architecture arm64
           apt-get update
           apt-get install -y --no-install-recommends \
             ca-certificates git \
-            build-essential gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu \
-            qemu-user-static e2fsprogs \
-            flex bison bc libelf-dev python3 file rsync \
-            firefox-esr:arm64 \
-            libegl1:arm64 libgles2:arm64 libegl-mesa0:arm64 libgl1-mesa-dri:arm64 \
-            libegl-dev:arm64 libgles-dev:arm64 \
-            libxkbcommon-tools xkb-data \
-            fonts-dejavu-core fonts-droid-fallback fonts-noto-color-emoji \
-            glib2.0-bin \
-            libavcodec-dev libavutil-dev
+            build-essential libc6-dev \
+            flex bison bc libelf-dev python3 perl file rsync
+          test -f /usr/include/x86_64-linux-gnu/bits/libc-header-start.h \
+            || test -f /usr/include/bits/libc-header-start.h
 
       - name: Clone Linux stable
         run: bash scripts/ci-clone-linux.sh
@@ -56,6 +49,21 @@ jobs:
         env:
           LINUX: /work/linux
         run: bash gx/build-lkl.sh
+
+      - name: Install arm64 / Firefox image dependencies
+        run: |
+          dpkg --add-architecture arm64
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu \
+            qemu-user-static e2fsprogs \
+            firefox-esr:arm64 \
+            libegl1:arm64 libgles2:arm64 libegl-mesa0:arm64 libgl1-mesa-dri:arm64 \
+            libegl-dev:arm64 libgles-dev:arm64 \
+            libxkbcommon-tools xkb-data \
+            fonts-dejavu-core fonts-droid-fallback fonts-noto-color-emoji \
+            glib2.0-bin \
+            libavcodec-dev:arm64 libavutil-dev:arm64
 
       - name: Build gx PC sysroot
         env:
