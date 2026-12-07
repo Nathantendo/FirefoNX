@@ -11,6 +11,7 @@
 #include "../keys.h"
 #include "../paths.h"
 #include "launcher_api.h"
+#include "update.h"
 #ifdef GX_USE_BOREALIS
 #include "borealis_loading.h"
 #endif
@@ -297,6 +298,15 @@ int gx_launcher_has_firefox_image(void)
 	"@" GX_IMAGE " =" GX_PROFILE " /usr/lib/firefox-esr/firefox-esr "
 #endif
 
+static void NX_NORETURN launcher_exit_after_handoff(void)
+{
+	/* envSetNextLoad reloads this NRO as --browser; return to hbmenu cleanly
+	 * without touching Borealis again (prepare_browser_reload already tore
+	 * the UI down — a second Application::quit() aborts). */
+	update_exit();
+	exit(0);
+}
+
 static int start_browser(const char *command_line)
 {
 	char args[FS_MAX_PATH + 32];
@@ -322,7 +332,7 @@ static int start_browser(const char *command_line)
 		snprintf(launch_error, sizeof(launch_error), "the loader cannot start the browser");
 		return -1;
 	}
-	return 0;
+	launcher_exit_after_handoff();
 }
 
 int gx_launcher_launch(const char *url)

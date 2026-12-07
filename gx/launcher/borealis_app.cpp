@@ -65,7 +65,7 @@ static void runDeferredLaunch()
         brls::Application::notify(gx_launcher_last_error());
         return;
     }
-    brls::Application::quit();
+    /* Successful handoff exits the process from gx_launcher_launch(). */
 }
 
 static void offerMissingImagePopupOnce();
