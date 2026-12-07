@@ -10159,7 +10159,8 @@ static void report_kernel_use(void)
 		/* What the host itself uses of the heap it kept (HEAP_KEPT):
 		 * all in use but the pool and the kernel's memory. */
 		struct mallinfo mi = mallinfo();
-		size_t used = mi.uordblks - pool_pages * GX_PAGE - kernel_mem;
+		size_t pool = pool_pages * GX_PAGE + kernel_mem;
+		size_t used = mi.uordblks > pool ? mi.uordblks - pool : 0;
 
 		if (used > peak_host_heap && used < ((size_t)1 << 40))
 			peak_host_heap = used;
