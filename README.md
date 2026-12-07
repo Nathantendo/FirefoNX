@@ -5,29 +5,11 @@
   <br>
 </h1>
 
-<h4 align="center"><b>FirefoNX</b> is open-source homebrew that runs Firefox ESR on the original Nintendo Switch.
+<h4 align="center"><b>FirefoNX</b> is open-source homebrew that runs Firefox on the original Nintendo Switch.
 <br>
 Forked from <a href="https://github.com/shodowlo/firefox-ounce">Firefox Ounce</a>.
 <br>
-It has all the features of a standard Firefox installation — tabs, bookmarks, extensions, and a familiar desktop browser experience.</h4>
-
-<p align="center">
-    <a href="https://github.com/Nathantendo/FirefoNX">
-        <img src="https://img.shields.io/badge/platform-Switch%201-ef3340?labelColor=3d3d3d"
-            alt="Nintendo Switch 1">
-    </a>
-    <a href="#installation">
-        <img src="https://img.shields.io/badge/status-experimental-orange?labelColor=3d3d3d"
-            alt="Experimental">
-    </a>
-</p>
-
-<p align="center">
-  <a href="#installation">Installation</a> |
-  <a href="#features">Features</a> |
-  <a href="#building">Building</a> |
-  <a href="#license">License</a>
-</p>
+It has all the features of a standard Firefox installation — tabs, bookmarks, and extensions.</h4>
 
 ## Installation
 
