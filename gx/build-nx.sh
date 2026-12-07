@@ -367,7 +367,7 @@ ${CROSS}g++ -specs=$LIBNX/switch.specs -g $ARCH -Wl,-Map,"$OUT/gx.map" -Wl,--wra
 	$GL_LINK -lcurl -lfreetype -lharfbuzz -lfreetype -lbz2 -lpng -lturbojpeg -lz \
 	$GX_LINK_EXTRA \
 	$NX_LINK -lm -o "$OUT/gx.elf"
-GX_AUTHOR=${GX_AUTHOR:-"Nathantendo, shodowlo"}
+GX_AUTHOR=${GX_AUTHOR:-Nathantendo}
 nacptool --create "$GX_TITLE" "$GX_AUTHOR" "$VERSION" "$OUT/gx.nacp"
 elf2nro "$OUT/gx.elf" "$OUT/$GX_NRO" --nacp="$OUT/gx.nacp" --icon="$SRC/nx/icon.jpg" $NRO_EXTRA
 
