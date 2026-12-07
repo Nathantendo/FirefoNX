@@ -19,7 +19,7 @@ Start it from the hbmenu with a title that grants enough memory when possible fo
 
 Firefox with tabs, HTTPS, add-ons, and profiles stored in **`profile.ext4`**. A Borealis-style launcher provides browse, bookmarks, and settings; default controls map the right stick to the pointer and ZL/A to click.
 
-Widevine DRM streaming is not supported. Stability and performance vary — treat the build as experimental software.
+Widevine DRM streaming is not supported. Stability and performance vary — treat FirefoNX as experimental software.
 
 ## Building
 
