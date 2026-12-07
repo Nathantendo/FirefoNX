@@ -1,4 +1,4 @@
-# Full FirefoNX (Switch 1) release: LKL, firefox.ext4, firefox-nx.nro, GitHub Release on v* tags.
+# FirefoNX: LKL, firefox.ext4, firefox-nx.nro; CI pre-release on main, full release on v* tags.
 name: Release
 
 on:
@@ -167,8 +167,55 @@ jobs:
             gx/dist-nx/switch/firefox-nx/firefox-nx.nro
             gx/dist-nx/switch/firefox-nx/firefox.ext4
 
+  publish-ci:
+    name: Publish CI pre-release
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [debian, switch-nro]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: "*build"
+          merge-multiple: true
+
+      - name: Layout release files
+        id: layout
+        run: |
+          mkdir -p release
+          cp gx/dist-nx/switch/firefox-nx/firefox-nx.nro release/
+          cp gx/dist-nx/switch/firefox-nx/firefox.ext4 release/
+          RELEASE_TAG="ci-${{ github.sha }}" bash scripts/ci-release-manifest.sh \
+            release/firefox-nx.nro release/firefox.ext4 release/manifest.txt
+          sha256sum release/firefox-nx.nro release/firefox.ext4 | tee release/SHA256SUMS
+          echo "ext4_sha=$(sha256sum release/firefox.ext4 | awk '{print $1}')" >> "$GITHUB_OUTPUT"
+
+      - name: Upload CI pre-release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ci-${{ github.sha }}
+          name: CI build ${{ github.run_number }} (${{ github.sha }})
+          prerelease: true
+          make_latest: false
+          body: |
+            Automated pre-release from `main` at `${{ github.sha }}`.
+
+            Includes `firefox-nx.nro`, `firefox.ext4`, `manifest.txt`, and `SHA256SUMS`. The launcher downloads `firefox.ext4` from the newest [FirefoNX release](https://github.com/Nathantendo/FirefoNX/releases) that ships that asset (pre-releases included).
+
+            `${{ steps.layout.outputs.ext4_sha }}`
+          files: |
+            release/firefox-nx.nro
+            release/firefox.ext4
+            release/manifest.txt
+            release/SHA256SUMS
+
   github-release:
-    name: Publish GitHub Release
+    name: Publish version release
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     needs: [debian, switch-nro]
     runs-on: ubuntu-latest
@@ -185,6 +232,7 @@ jobs:
           merge-multiple: true
 
       - name: Layout release files
+        id: layout
         run: |
           mkdir -p release
           cp gx/dist-nx/switch/firefox-nx/firefox-nx.nro release/
@@ -192,10 +240,16 @@ jobs:
           RELEASE_TAG="${GITHUB_REF_NAME}" bash scripts/ci-release-manifest.sh \
             release/firefox-nx.nro release/firefox.ext4 release/manifest.txt
           sha256sum release/firefox-nx.nro release/firefox.ext4 | tee release/SHA256SUMS
+          echo "ext4_sha=$(sha256sum release/firefox.ext4 | awk '{print $1}')" >> "$GITHUB_OUTPUT"
 
       - name: Upload to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ github.ref_name }}
+          name: ${{ github.ref_name }}
+          prerelease: false
+          body: |
+            `${{ steps.layout.outputs.ext4_sha }}`
           files: |
             release/firefox-nx.nro
             release/firefox.ext4
