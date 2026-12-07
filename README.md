@@ -42,3 +42,6 @@ Firefox is a trademark of the Mozilla Foundation. FirefoNX is not affiliated wit
 [Firefox Ounce](https://github.com/shodowlo/firefox-ounce) by shodowlo — upstream foundation for this port.
 
 [lkl-switch](https://github.com/mnnobre/lkl-switch), [Borealis](https://github.com/xfangfang/borealis), [Mozilla](https://mozilla.org), [Debian](https://debian.org), and [devkitPro](https://github.com/devkitPro)
+
+## AI Disclaimer
+This Project uses LLMs to assist in coding, not all of the written code is human-made.
