@@ -18,6 +18,6 @@
 #define GX_DEFAULT_DIR "sdmc:/switch/" GX_PKG_SLUG
 
 /* Homebrew Menu author field (NACP) */
-#define GX_AUTHOR "Nathantendo, shodowlo"
+#define GX_AUTHOR "Nathantendo"
 
 #endif
