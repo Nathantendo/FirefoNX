@@ -31,8 +31,6 @@ bash gx/build-lkl.sh && NO_TESTS=1 bash gx/build-pc.sh && bash scripts/build-swi
 
 The Switch 1 homebrew is **`gx/dist-nx/switch/firefox-nx/firefox-nx.nro`** — copy that to `sdmc:/switch/firefox-nx/`.
 
-Optional maintainer source archive: `bash scripts/package-source-zip.sh` (writes under `releases/` when that directory exists in your tree).
-
 ## License
 
 Components in this tree use several licenses (GPL-2.0, MPL-2.0, and others). See the in-app **About** tab and third-party directories for details.
