@@ -8,7 +8,8 @@ on:
   workflow_dispatch:
 
 env:
-  LINUX_TAG: v6.6.68
+  LINUX_REPO: https://github.com/lkl/linux.git
+  LINUX_REF: master
   LINUX_DIR: /work/linux
   PC_OUT: /work/gx-out
 
@@ -29,7 +30,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: /work/linux
-          key: linux-${{ env.LINUX_TAG }}-${{ hashFiles('gx/lkl/**', 'scripts/ci-clone-linux.sh') }}
+          key: lkl-${{ env.LINUX_REF }}-${{ hashFiles('gx/lkl/**', 'scripts/ci-clone-linux.sh') }}
 
       - name: Install Debian build dependencies
         run: |
@@ -107,7 +108,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: /work/linux
-          key: linux-${{ env.LINUX_TAG }}-${{ hashFiles('gx/lkl/**', 'scripts/ci-clone-linux.sh') }}
+          key: lkl-${{ env.LINUX_REF }}-${{ hashFiles('gx/lkl/**', 'scripts/ci-clone-linux.sh') }}
 
       - name: Install host tools for nx kernel / Borealis
         run: |
