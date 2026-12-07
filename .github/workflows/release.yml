@@ -3,6 +3,7 @@ name: Release
 
 on:
   push:
+    branches: [main]
     tags: ["v*"]
   workflow_dispatch:
 
@@ -30,9 +31,6 @@ jobs:
           path: /work/linux
           key: linux-${{ env.LINUX_TAG }}-${{ hashFiles('gx/lkl/**', 'scripts/ci-clone-linux.sh') }}
 
-      - name: Clone Linux stable
-        run: bash scripts/ci-clone-linux.sh
-
       - name: Install Debian build dependencies
         run: |
           dpkg --add-architecture arm64
@@ -49,6 +47,9 @@ jobs:
             fonts-dejavu-core fonts-droid-fallback fonts-noto-color-emoji \
             glib2.0-bin \
             libavcodec-dev libavutil-dev
+
+      - name: Clone Linux stable
+        run: bash scripts/ci-clone-linux.sh
 
       - name: Build LKL (aarch64-linux, for build-pc)
         env:
@@ -108,6 +109,14 @@ jobs:
           path: /work/linux
           key: linux-${{ env.LINUX_TAG }}-${{ hashFiles('gx/lkl/**', 'scripts/ci-clone-linux.sh') }}
 
+      - name: Install host tools for nx kernel / Borealis
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates git \
+            flex bison bc libelf-dev cpio rsync build-essential \
+            python3 cmake pkg-config
+
       - name: Clone Linux stable
         run: bash scripts/ci-clone-linux.sh
 
@@ -120,14 +129,6 @@ jobs:
         run: |
           mkdir -p /work
           tar -xf gx-out.tar -C /work
-
-      - name: Install host tools for nx kernel / Borealis
-        run: |
-          apt-get update
-          apt-get install -y --no-install-recommends \
-            ca-certificates git \
-            flex bison bc libelf-dev cpio rsync build-essential \
-            python3 cmake pkg-config
 
       - name: Build firefox-nx.nro
         env:
