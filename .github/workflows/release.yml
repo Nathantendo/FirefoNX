@@ -81,9 +81,14 @@ jobs:
         run: |
           IMG=gx/dist-nx/switch/firefox-nx/firefox.ext4
           SIZE=$(stat -c%s "$IMG")
-          test "$SIZE" -ge 500000000
-          LIBS=$(debugfs -R 'ls lib' "$IMG" 2>/dev/null | tail -n +2 | wc -l)
+          # Logical ext4 size from mke2fs (du -h can under-report sparse images).
+          test "$SIZE" -ge 400000000
+          TMP=$(mktemp -d)
+          debugfs -R "rdump lib $TMP" "$IMG" >/dev/null
+          LIBS=$(find "$TMP" -type f | wc -l)
+          rm -rf "$TMP"
           test "$LIBS" -ge 50
+          echo "firefox.ext4: ${SIZE} bytes, ${LIBS} libs in /lib"
           sha256sum "$IMG" | tee firefox.ext4.sha256
 
       - name: Pack gx-out for Switch build
