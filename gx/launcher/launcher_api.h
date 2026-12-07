@@ -26,6 +26,8 @@ void gx_launcher_save_settings(void);
 
 /* One-time cleanup (stale launch.txt, old artifacts). */
 int gx_launcher_preflight(void);
+/* Remove launch.txt and launch.txt.part next to the NRO. */
+void gx_launcher_clear_launch_files(void);
 
 int gx_launcher_ask(const char *header, const char *hint, const char *initial, char *out, size_t len);
 void gx_launcher_to_url(const char *in, char *out, size_t len);

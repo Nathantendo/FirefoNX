@@ -67,6 +67,7 @@
 /* Where everything is on the SD card: the root image next to the program, the
  * log, and programs.txt if there is to be a menu. */
 #include "paths.h"   /* that folder */
+#include "launcher/launcher_api.h"
 #ifdef GX_USE_BOREALIS
 #include "launcher/borealis_loading.h"
 
@@ -9473,10 +9474,11 @@ static void read_commands(void)
 			if (line[0] && strstr(line, "-w") && strstr(line, "firefox") &&
 			    strlen(line) + 1 < sizeof(commands[0]))
 				strcpy(commands[command_count++], line);
+			else if (line[0])
+				host_log("gx: ignored stale or invalid launch.txt\n");
 		}
 		fclose(f);
-		remove(gx_app_path("launch.txt"));
-		remove(gx_app_path("launch.txt.part"));
+		gx_launcher_clear_launch_files();
 		/* gx-extra.txt, for trials: its words before the launcher's
 		 * (-p to profile, GX_ words...), kept from one start to the next. */
 		f = command_count ? fopen(gx_app_path("gx-extra.txt"), "r") : NULL;
@@ -11172,6 +11174,7 @@ static void NX_NORETURN loader_return(int launcher)
 	if (launcher) {
 		static char args[FS_MAX_PATH + 8];
 
+		gx_launcher_clear_launch_files();
 		snprintf(args, sizeof(args), "\"%s\"", gx_self());
 		envSetNextLoad(gx_self(), args);
 	}
