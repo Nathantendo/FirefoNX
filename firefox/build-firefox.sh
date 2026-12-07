@@ -13,6 +13,16 @@ ARM=${ARM:-/usr/lib/aarch64-linux-gnu}
 LD=${LD:-$ARM/ld-linux-aarch64.so.1}
 FF=/usr/lib/firefox-esr/firefox-esr
 
+resolve_arm_lib() {
+  local n=$1 d
+  for d in "$ARM" /lib/aarch64-linux-gnu /usr/lib/firefox-esr; do
+    [ -e "$d/$n" ] || continue
+    echo "$d/$n"
+    return 0
+  done
+  return 1
+}
+
 [ -x "$FF" ] || { echo "no arm64 firefox-esr here (apt-get install firefox-esr:arm64)"; exit 1; }
 mkdir -p "$OUT"
 rm -rf "$ROOT"
@@ -43,7 +53,8 @@ for n in libgtk-3.so.0 libgdk-3.so.0 libpango-1.0.so.0 libpangocairo-1.0.so.0 \
   libnssutil3.so libsmime3.so libssl3.so libplc4.so libplds4.so libnspr4.so \
   libsqlite3.so.0 libpulse.so.0 libpulse-simple.so.0 libasound.so.2 \
   libgcc_s.so.1 libstdc++.so.6 libgio-2.0.so.0; do
-  f=$(ls $ARM/$n 2>/dev/null | head -1); [ -n "$f" ] && echo "$f" >>"$L"
+  f=$(resolve_arm_lib "$n" || true)
+  [ -n "$f" ] && echo "$f" >>"$L"
 done
 # transitive closure (read a stable snapshot, merge new deps, stop when stable)
 sort -u "$L" >"$L.s"; mv "$L.s" "$L"
@@ -69,6 +80,14 @@ for g in libEGL.so.1 libGLESv2.so.2; do
   cp /work/gx-out/sysroot/lib/$g "$ROOT/lib/" || exit 1
 done
 
+# NSS/NSPR modules Firefox dlopens by basename (bundled names match Debian's).
+echo "== NSS in /lib"
+for n in libnspr4.so libnss3.so libnssutil3.so libnssckbi.so libsmime3.so libssl3.so \
+  libsoftokn3.so libfreebl3.so libfreeblpriv3.so libplc4.so libplds4.so; do
+  src=$(resolve_arm_lib "$n" || true)
+  [ -n "$src" ] && cp -Lf "$src" "$ROOT/lib/"
+done
+
 echo "== GTK/glib runtime data"
 mkdir -p "$ROOT$ARM"
 for d in gdk-pixbuf-2.0 gio gtk-3.0; do cp -a $ARM/$d "$ROOT$ARM/" 2>/dev/null; done
@@ -91,9 +110,17 @@ cp -rL /etc/fonts "$ROOT/etc/" 2>/dev/null || true
 mkdir -p "$ROOT/var/cache" && cp -a /var/cache/fontconfig "$ROOT/var/cache/" 2>/dev/null || true
 cp -L /etc/ssl/certs/ca-certificates.crt "$ROOT/etc/ssl/certs/" 2>/dev/null || true
 
-# The console's sound: gx's libasound in place of ALSA's (build-ff-asound.sh,
-# with the gx sources in /tmp/gxsrc).
-[ -d /tmp/gxsrc/guest ] && bash "$(dirname "$0")/build-ff-asound.sh"
+# The console's sound: gx's libasound in place of ALSA's (build-ff-asound.sh).
+GXSRC=${SRC:-$(cd "$(dirname "$0")/../gx" && pwd)}
+[ -d "$GXSRC/guest" ] || {
+	echo "missing gx guest sources at $GXSRC/guest (set SRC to gx tree)"
+	exit 1
+}
+SRC="$GXSRC" bash "$(dirname "$0")/build-ff-asound.sh"
+strings "$ROOT/lib/libasound.so.2" | grep -q gx_audio_stream_open || {
+	echo "build-ff-asound.sh did not install gx libasound shim"
+	exit 1
+}
 
 # Startup script (autoconfig): SD-card preferences, no sandbox bar.
 D="$(dirname "$0")/autoconfig"

@@ -59,7 +59,7 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends \
             qemu-user-static e2fsprogs \
-            firefox-esr:arm64 \
+            firefox-esr:arm64 libnss3:arm64 \
             libegl-dev libgles-dev \
             libegl1:arm64 libgles2:arm64 libegl-mesa0:arm64 libgl1-mesa-dri:arm64 \
             libegl-dev:arm64 libgles-dev:arm64 \
@@ -81,26 +81,7 @@ jobs:
       - name: Verify firefox.ext4
         run: |
           IMG=gx/dist-nx/switch/firefox-nx/firefox.ext4
-          SIZE=$(stat -c%s "$IMG")
-          # Logical ext4 size from mke2fs (du -h can under-report sparse images).
-          test "$SIZE" -ge 400000000
-          TMP=$(mktemp -d)
-          debugfs -R "rdump lib $TMP" "$IMG" >/dev/null
-          LIBS=$(find "$TMP" -type f | wc -l)
-          rm -rf "$TMP"
-          test "$LIBS" -ge 50
-          for must in libEGL.so.1 libGLESv2.so.2 ld-linux-aarch64.so.1; do
-            debugfs -R "stat /lib/$must" "$IMG" | grep -q "Inode:" || {
-              echo "firefox.ext4 missing /lib/$must (gx GLES shims or loader)"
-              exit 1
-            }
-          done
-          debugfs -R "stat /usr/lib/firefox-esr/firefox-esr" "$IMG" | grep -q "Inode:" || {
-            echo "firefox.ext4 missing /usr/lib/firefox-esr/firefox-esr"
-            exit 1
-          }
-          echo "firefox.ext4: ${SIZE} bytes, ${LIBS} libs in /lib (EGL/GLES shims ok)"
-          sha256sum "$IMG" | tee firefox.ext4.sha256
+          bash scripts/verify-firefox-ext4.sh "$IMG" | tee firefox.ext4.sha256
 
       - name: Pack gx-out for Switch build
         run: tar -cf gx-out.tar -C /work gx-out
@@ -233,7 +214,7 @@ jobs:
           body: |
             Automated pre-release from `main` at `${{ github.sha }}`.
 
-            Includes `firefox-nx.nro`, `firefox.ext4`, `manifest.txt`, and `SHA256SUMS`. The launcher downloads `firefox.ext4` from the newest [FirefoNX release](https://github.com/Nathantendo/FirefoNX/releases) that ships that asset (pre-releases included).
+            Includes `firefox-nx.nro`, `firefox.ext4` (built by `firefox/build-firefox.sh` in CI), `manifest.txt`, and `SHA256SUMS`. The launcher downloads `firefox.ext4` from this repo's newest release that ships the asset (pre-releases included).
 
             `${{ steps.layout.outputs.ext4_sha }}`
           files: |

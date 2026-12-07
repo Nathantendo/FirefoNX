@@ -1,11 +1,7 @@
 #!/bin/bash
-# Build firefox.ext4 for the SD card from this tree + Debian arm64 Firefox ESR.
-# You assemble the image locally; the app does not need a prebuilt ext4 from a
-# third party. Firefox itself comes from Debian's firefox-esr:arm64 package
-# (Mozilla ESR binaries built by Debian — verify with apt source / rebuild minff
-# via firefox/build-minff.sh if you want tighter control).
+# Build firefox.ext4 for the SD card (Debian firefox-esr:arm64 + gx GLES/libasound shims).
 #
-# Prerequisites (same host as gx/build-pc.sh — gx/docker/Dockerfile is suitable):
+# Prerequisites (same host as gx/build-pc.sh):
 #   NO_TESTS=1 bash gx/build-pc.sh     → $PC_OUT/sysroot (EGL/GLES for the image)
 #
 # Docker example:
@@ -14,7 +10,6 @@
 #   docker exec fnx-build bash /project/scripts/build-firefox-ext4.sh --install-deps
 #
 # Output: gx/dist-nx/switch/firefox-nx/firefox.ext4
-# Install: copy next to firefox-nx.nro on sdmc:/switch/firefox-nx/
 set -eu
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -30,16 +25,17 @@ install_deps() {
 	run apt-get update
 	run apt-get install -y --no-install-recommends \
 		qemu-user-static e2fsprogs gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu \
-		firefox-esr:arm64 libxkbcommon-tools xkb-data \
+		firefox-esr:arm64 libnss3:arm64 \
+		libxkbcommon-tools xkb-data \
 		fonts-dejavu-core fonts-droid-fallback fonts-noto-color-emoji \
-		glib2.0-bin
+		glib2.0-bin libavcodec-dev:arm64 libavutil-dev:arm64
 }
 
 for arg in "$@"; do
 	case "$arg" in
 	--install-deps) install_deps; exit 0 ;;
 	-h|--help)
-		sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'
+		sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'
 		exit 0
 		;;
 	esac
@@ -59,9 +55,6 @@ if [ ! -x /usr/lib/firefox-esr/firefox-esr ] && [ ! -e /usr/lib/aarch64-linux-gn
 fi
 
 export SRC="$ROOT/gx"
-# On Ubuntu without Docker/binfmt, use a Debian bookworm arm64 root + qemu-user:
-#   export QEMU="qemu-aarch64 -L /path/to/bookworm-arm64"
-#   bind-mount .../usr/lib/firefox-esr onto /usr/lib/firefox-esr before running.
 bash "$ROOT/firefox/build-firefox.sh"
 
 IMAGE=/work/firefox-out/firefox-full.ext4
@@ -69,5 +62,6 @@ IMAGE=/work/firefox-out/firefox-full.ext4
 
 mkdir -p "$OUT_DIR"
 cp -f "$IMAGE" "$OUT_DIR/$SD_NAME"
+bash "$ROOT/scripts/verify-firefox-ext4.sh" "$OUT_DIR/$SD_NAME"
 echo "Wrote $OUT_DIR/$SD_NAME ($(du -h "$OUT_DIR/$SD_NAME" | awk '{print $1}'))"
 echo "Copy to sdmc:/switch/firefox-nx/$SD_NAME beside firefox-nx.nro"
