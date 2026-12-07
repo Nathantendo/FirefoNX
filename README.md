@@ -13,7 +13,7 @@ It has all the features of a standard Firefox installation — tabs, bookmarks, 
 
 ## Installation
 
-Build or copy **`firefox-nx.nro`** (see [Building](#building)) and install it with **`firefox.ext4`** under `sdmc:/switch/firefox-nx/`. The system image comes from [Nathantendo/firefox_ext4](https://github.com/Nathantendo/firefox_ext4/releases) or the in-app fetch on first launch.
+Build or copy **`firefox-nx.nro`** (see [Building](#building)) and install it with **`firefox.ext4`** under `sdmc:/switch/firefox-nx/`. The system image comes from [Nathantendo/firefox_ext4](https://github.com/Nathantendo/firefox_ext4/releases) or can be downloaded from the Github Actions runs. Additonally, you can download it with the in-app fetcher.
 
 Start it from the hbmenu with a title that grants enough memory when possible for a better experience.
 ## Features
@@ -44,4 +44,4 @@ Firefox is a trademark of the Mozilla Foundation. FirefoNX is not affiliated wit
 
 [Firefox Ounce](https://github.com/shodowlo/firefox-ounce) by shodowlo — upstream foundation for this port.
 
-[lkl-switch](https://github.com/mnnobre/lkl-switch), [Borealis](https://github.com/nefares/borealis), Mozilla, Debian, and devkitPro — and everyone who reports issues and ships fixes.
+[lkl-switch](https://github.com/mnnobre/lkl-switch), [Borealis](https://github.com/nefares/borealis), Mozilla, Debian, and devkitPro
