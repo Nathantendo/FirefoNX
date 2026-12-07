@@ -39,10 +39,11 @@ jobs:
             ca-certificates git \
             build-essential libc6-dev \
             gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu \
+            libc6-dev-arm64-cross \
             flex bison bc libelf-dev python3 perl file rsync
           command -v aarch64-linux-gnu-gcc
-          test -f /usr/include/x86_64-linux-gnu/bits/libc-header-start.h \
-            || test -f /usr/include/bits/libc-header-start.h
+          echo '#include <stdio.h>' | gcc -E - >/dev/null
+          echo '#include <stdio.h>' | aarch64-linux-gnu-gcc -E - >/dev/null
 
       - name: Clone Linux stable
         run: bash scripts/ci-clone-linux.sh
@@ -57,7 +58,6 @@ jobs:
           dpkg --add-architecture arm64
           apt-get update
           apt-get install -y --no-install-recommends \
-            gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu \
             qemu-user-static e2fsprogs \
             firefox-esr:arm64 \
             libegl1:arm64 libgles2:arm64 libegl-mesa0:arm64 libgl1-mesa-dri:arm64 \
