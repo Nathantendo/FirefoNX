@@ -60,6 +60,7 @@ jobs:
           apt-get install -y --no-install-recommends \
             qemu-user-static e2fsprogs \
             firefox-esr:arm64 \
+            libegl-dev libgles-dev \
             libegl1:arm64 libgles2:arm64 libegl-mesa0:arm64 libgl1-mesa-dri:arm64 \
             libegl-dev:arm64 libgles-dev:arm64 \
             libxkbcommon-tools xkb-data \
@@ -88,7 +89,17 @@ jobs:
           LIBS=$(find "$TMP" -type f | wc -l)
           rm -rf "$TMP"
           test "$LIBS" -ge 50
-          echo "firefox.ext4: ${SIZE} bytes, ${LIBS} libs in /lib"
+          for must in libEGL.so.1 libGLESv2.so.2 ld-linux-aarch64.so.1; do
+            debugfs -R "stat /lib/$must" "$IMG" | grep -q "Inode:" || {
+              echo "firefox.ext4 missing /lib/$must (gx GLES shims or loader)"
+              exit 1
+            }
+          done
+          debugfs -R "stat /usr/lib/firefox-esr/firefox-esr" "$IMG" | grep -q "Inode:" || {
+            echo "firefox.ext4 missing /usr/lib/firefox-esr/firefox-esr"
+            exit 1
+          }
+          echo "firefox.ext4: ${SIZE} bytes, ${LIBS} libs in /lib (EGL/GLES shims ok)"
           sha256sum "$IMG" | tee firefox.ext4.sha256
 
       - name: Pack gx-out for Switch build
