@@ -38,7 +38,9 @@ jobs:
           apt-get install -y --no-install-recommends \
             ca-certificates git \
             build-essential libc6-dev \
+            gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu \
             flex bison bc libelf-dev python3 perl file rsync
+          command -v aarch64-linux-gnu-gcc
           test -f /usr/include/x86_64-linux-gnu/bits/libc-header-start.h \
             || test -f /usr/include/bits/libc-header-start.h
 
