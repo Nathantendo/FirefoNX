@@ -1,5 +1,5 @@
 /*
- * Download firefox.ext4 from Nathantendo/firefox_ext4 when missing.
+ * Download firefox.ext4 from FirefoNX releases when missing (same Ounce root image as CI).
  */
 #ifndef GX_IMAGE_FETCH_H
 #define GX_IMAGE_FETCH_H
@@ -9,9 +9,9 @@
 #include "../brand.h"
 
 #define GX_FIREFOX_EXT4_URL \
-	"https://github.com/Nathantendo/firefox_ext4/releases/latest/download/firefox.ext4"
+	"https://github.com/Nathantendo/FirefoNX/releases/latest/download/firefox.ext4"
 #define GX_FIREFOX_EXT4_RELEASE_API \
-	"https://api.github.com/repos/Nathantendo/firefox_ext4/releases/latest"
+	"https://api.github.com/repos/Nathantendo/FirefoNX/releases/latest"
 /* Download staging under sdmc:/switch/firefox-nx/tmp before install. */
 #define GX_IMAGE_FETCH_TMP_DIR GX_DEFAULT_DIR "/tmp"
 

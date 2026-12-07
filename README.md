@@ -12,7 +12,7 @@ Forked from <a href="https://github.com/shodowlo/firefox-ounce">Firefox Ounce</a
 
 ## Installation
 
-Download `firefox-nx.nro` from the [Releases Page](https://github.com/Nathantendo/FirefoNX/releases), or Build a copy on your own device (see [Building](#building)) and install it with **`firefox.ext4`** under `sdmc:/switch/firefox-nx/`. The system image comes from [Nathantendo/firefox_ext4](https://github.com/Nathantendo/firefox_ext4/releases) or can be downloaded from the Github Actions runs. Additonally, you can download it with the in-app fetcher.
+Download `firefox-nx.nro` and **`firefox.ext4`** from the [Releases Page](https://github.com/Nathantendo/FirefoNX/releases) (pre-releases included), or build the NRO yourself (see [Building](#building)). Place both files under `sdmc:/switch/firefox-nx/`. The published **`firefox.ext4`** is the pinned [Firefox Ounce v0.1.0](https://github.com/shodowlo/firefox-ounce/releases/tag/v0.1.0) Linux root image (`firefox-full.ext4`), which is what works on Switch hardware with this NRO. If the image is missing, the in-app fetcher downloads it from the same FirefoNX release assets.
 
 Start it from the hbmenu with a title that grants enough memory when possible for a better experience, a forwarder NSP is recommended if you're on emummc.
 ## Features
@@ -27,6 +27,12 @@ From source (devkitPro **switch-dev**, LKL, and `PC_OUT`):
 
 ```bash
 bash gx/build-lkl.sh && NO_TESTS=1 bash gx/build-pc.sh && bash scripts/build-switch1.sh
+```
+
+To assemble `firefox.ext4` yourself (experimental; the release image is vendored from Firefox Ounce):
+
+```bash
+NO_TESTS=1 bash gx/build-pc.sh && bash scripts/build-firefox-ext4.sh --install-deps --build-local
 ```
 
 The outputted `.nro` file will be at: **`gx/dist-nx/switch/firefox-nx/firefox-nx.nro`** — copy that file and `firefox.ext4` to `sdmc:/switch/firefox-nx/`.

@@ -91,9 +91,13 @@ cp -rL /etc/fonts "$ROOT/etc/" 2>/dev/null || true
 mkdir -p "$ROOT/var/cache" && cp -a /var/cache/fontconfig "$ROOT/var/cache/" 2>/dev/null || true
 cp -L /etc/ssl/certs/ca-certificates.crt "$ROOT/etc/ssl/certs/" 2>/dev/null || true
 
-# The console's sound: gx's libasound in place of ALSA's (build-ff-asound.sh,
-# with the gx sources in /tmp/gxsrc).
-[ -d /tmp/gxsrc/guest ] && bash "$(dirname "$0")/build-ff-asound.sh"
+# The console's sound: gx's libasound in place of ALSA's (build-ff-asound.sh).
+GXSRC=${SRC:-$(cd "$(dirname "$0")/../gx" && pwd)}
+if [ -d "$GXSRC/guest" ]; then
+	SRC="$GXSRC" bash "$(dirname "$0")/build-ff-asound.sh"
+else
+	echo "warning: gx guest sources missing at $GXSRC/guest — image will use system libasound (broken on hardware)"
+fi
 
 # Startup script (autoconfig): SD-card preferences, no sandbox bar.
 D="$(dirname "$0")/autoconfig"
