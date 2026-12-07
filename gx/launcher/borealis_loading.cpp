@@ -314,16 +314,14 @@ void gx_borealis_launch_loading_pump(int frames)
 
 void gx_borealis_launcher_prepare_browser_reload(void)
 {
-    if (!g_borealisInited) {
-        brls::Application::quit();
+    if (!g_borealisInited)
         return;
-    }
     g_bootMode = false;
     setStatus("Starting Firefox…");
     applyPendingListProgress();
     for (int i = 0; i < 8; i++)
         brls::Application::mainLoop();
-    brls::Application::quit();
+    releaseBorealisDisplay();
 }
 
 int gx_borealis_boot_splash_open(void)

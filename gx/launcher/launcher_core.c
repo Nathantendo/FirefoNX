@@ -11,6 +11,9 @@
 #include "../keys.h"
 #include "../paths.h"
 #include "launcher_api.h"
+#ifdef GX_USE_BOREALIS
+#include "borealis_loading.h"
+#endif
 
 static struct gx_launcher_settings settings = { 0, 1, 1, { 0 }, 1, 0, 0, 0 };
 
@@ -273,6 +276,10 @@ static int start_browser(void)
 {
 	char args[FS_MAX_PATH + 32];
 
+#ifdef GX_USE_BOREALIS
+	gx_borealis_launch_loading_show();
+	gx_borealis_launcher_prepare_browser_reload();
+#endif
 	gx_log_boot_begin("launcher envSetNextLoad");
 	snprintf(args, sizeof(args), "\"%s\" --browser", gx_self());
 	if (R_FAILED(envSetNextLoad(gx_self(), args))) {
@@ -290,6 +297,14 @@ int gx_launcher_launch(const char *url)
 	FILE *f;
 	if (!url)
 		url = "";
+	/* Match the framebuffer launcher (main.c): no URL makes Firefox wait on
+	 * session restore and tie up the only content process on Switch 2. */
+	if (!url[0]) {
+		if (go_private)
+			url = "about:privatebrowsing";
+		else
+			url = HOME_PAGE;
+	}
 
 #ifdef __SWITCH2__
 	{
