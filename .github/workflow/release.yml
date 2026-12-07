@@ -1,0 +1,187 @@
+# Full FirefoNX (Switch 1) release: LKL, firefox.ext4, firefox-nx.nro, GitHub Release on v* tags.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+env:
+  LINUX_TAG: v6.6.68
+  LINUX_DIR: /work/linux
+  PC_OUT: /work/gx-out
+
+jobs:
+  debian:
+    name: LKL, sysroot, firefox.ext4
+    runs-on: ubuntu-latest
+    container:
+      image: debian:12
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Cache Linux tree (LKL)
+        uses: actions/cache@v4
+        with:
+          path: /work/linux
+          key: linux-${{ env.LINUX_TAG }}-${{ hashFiles('gx/lkl/**', 'scripts/ci-clone-linux.sh') }}
+
+      - name: Clone Linux stable
+        run: bash scripts/ci-clone-linux.sh
+
+      - name: Install Debian build dependencies
+        run: |
+          dpkg --add-architecture arm64
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates git \
+            build-essential gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu \
+            qemu-user-static e2fsprogs \
+            flex bison bc libelf-dev python3 file rsync \
+            firefox-esr:arm64 \
+            libegl1:arm64 libgles2:arm64 libegl-mesa0:arm64 libgl1-mesa-dri:arm64 \
+            libegl-dev:arm64 libgles-dev:arm64 \
+            libxkbcommon-tools xkb-data \
+            fonts-dejavu-core fonts-droid-fallback fonts-noto-color-emoji \
+            glib2.0-bin \
+            libavcodec-dev libavutil-dev
+
+      - name: Build LKL (aarch64-linux, for build-pc)
+        env:
+          LINUX: /work/linux
+        run: bash gx/build-lkl.sh
+
+      - name: Build gx PC sysroot
+        env:
+          OUT: /work/gx-out
+          PC_OUT: /work/gx-out
+          LINUX: /work/linux
+        run: NO_TESTS=1 bash gx/build-pc.sh
+
+      - name: Build firefox.ext4
+        run: bash scripts/build-firefox-ext4.sh
+
+      - name: Verify firefox.ext4
+        run: |
+          IMG=gx/dist-nx/switch/firefox-nx/firefox.ext4
+          SIZE=$(stat -c%s "$IMG")
+          test "$SIZE" -ge 500000000
+          LIBS=$(debugfs -R 'ls lib' "$IMG" 2>/dev/null | tail -n +2 | wc -l)
+          test "$LIBS" -ge 50
+          sha256sum "$IMG" | tee firefox.ext4.sha256
+
+      - name: Pack gx-out for Switch build
+        run: tar -cf gx-out.tar -C /work gx-out
+
+      - name: Upload debian artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: debian-build
+          retention-days: 14
+          path: |
+            gx-out.tar
+            gx/dist-nx/switch/firefox-nx/firefox.ext4
+            firefox.ext4.sha256
+
+  switch-nro:
+    name: firefox-nx.nro (devkitPro)
+    needs: debian
+    runs-on: ubuntu-latest
+    container:
+      image: devkitpro/devkita64:latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Cache Linux tree
+        uses: actions/cache@v4
+        with:
+          path: /work/linux
+          key: linux-${{ env.LINUX_TAG }}-${{ hashFiles('gx/lkl/**', 'scripts/ci-clone-linux.sh') }}
+
+      - name: Clone Linux stable
+        run: bash scripts/ci-clone-linux.sh
+
+      - name: Download debian artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: debian-build
+
+      - name: Unpack gx-out
+        run: |
+          mkdir -p /work
+          tar -xf gx-out.tar -C /work
+
+      - name: Install host tools for nx kernel / Borealis
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates git \
+            flex bison bc libelf-dev cpio rsync build-essential \
+            python3 cmake pkg-config
+
+      - name: Build firefox-nx.nro
+        env:
+          LINUX: /work/linux
+          PC_OUT: /work/gx-out
+          DEVKITPRO: /opt/devkitpro
+        run: bash scripts/build-switch1.sh
+
+      - name: Verify NRO
+        run: |
+          test -f gx/dist-nx/switch/firefox-nx/firefox-nx.nro
+          ls -lh gx/dist-nx/switch/firefox-nx/firefox-nx.nro
+
+      - name: Upload Switch artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: switch-build
+          retention-days: 14
+          path: |
+            gx/dist-nx/switch/firefox-nx/firefox-nx.nro
+            gx/dist-nx/switch/firefox-nx/firefox.ext4
+
+  github-release:
+    name: Publish GitHub Release
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: [debian, switch-nro]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: "*build"
+          merge-multiple: true
+
+      - name: Layout release files
+        run: |
+          mkdir -p release
+          cp gx/dist-nx/switch/firefox-nx/firefox-nx.nro release/
+          cp gx/dist-nx/switch/firefox-nx/firefox.ext4 release/
+          RELEASE_TAG="${GITHUB_REF_NAME}" bash scripts/ci-release-manifest.sh \
+            release/firefox-nx.nro release/firefox.ext4 release/manifest.txt
+          sha256sum release/firefox-nx.nro release/firefox.ext4 | tee release/SHA256SUMS
+
+      - name: Upload to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            release/firefox-nx.nro
+            release/firefox.ext4
+            release/manifest.txt
+            release/SHA256SUMS
+          generate_release_notes: true
