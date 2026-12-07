@@ -158,14 +158,18 @@ jobs:
           test -f gx/dist-nx/switch/firefox-nx/firefox-nx.nro
           ls -lh gx/dist-nx/switch/firefox-nx/firefox-nx.nro
 
+      # Anchor at repo root so upload-artifact keeps gx/dist-nx/... paths (v4 uses
+      # the least common ancestor; a lone file under firefox-nx/ becomes firefox-nx.nro).
+      - name: Anchor artifact paths at repo root
+        run: touch .ci-artifact-root
       - name: Upload Switch artifacts
         uses: actions/upload-artifact@v4
         with:
           name: switch-build
           retention-days: 14
           path: |
+            .ci-artifact-root
             gx/dist-nx/switch/firefox-nx/firefox-nx.nro
-            gx/dist-nx/switch/firefox-nx/firefox.ext4
 
   publish-ci:
     name: Publish CI pre-release
@@ -188,8 +192,15 @@ jobs:
         id: layout
         run: |
           mkdir -p release
-          cp gx/dist-nx/switch/firefox-nx/firefox-nx.nro release/
-          cp gx/dist-nx/switch/firefox-nx/firefox.ext4 release/
+          DIST=gx/dist-nx/switch/firefox-nx
+          NRO=$DIST/firefox-nx.nro
+          EXT4=$DIST/firefox.ext4
+          test -f "$NRO" || NRO=firefox-nx.nro
+          test -f "$EXT4" || EXT4=firefox.ext4
+          test -f "$NRO" || { echo "missing firefox-nx.nro"; find . -name 'firefox-nx.nro' -ls; exit 1; }
+          test -f "$EXT4" || { echo "missing firefox.ext4"; find . -name 'firefox.ext4' -ls; exit 1; }
+          cp "$NRO" release/firefox-nx.nro
+          cp "$EXT4" release/firefox.ext4
           RELEASE_TAG="ci-${{ github.sha }}" bash scripts/ci-release-manifest.sh \
             release/firefox-nx.nro release/firefox.ext4 release/manifest.txt
           sha256sum release/firefox-nx.nro release/firefox.ext4 | tee release/SHA256SUMS
@@ -235,8 +246,15 @@ jobs:
         id: layout
         run: |
           mkdir -p release
-          cp gx/dist-nx/switch/firefox-nx/firefox-nx.nro release/
-          cp gx/dist-nx/switch/firefox-nx/firefox.ext4 release/
+          DIST=gx/dist-nx/switch/firefox-nx
+          NRO=$DIST/firefox-nx.nro
+          EXT4=$DIST/firefox.ext4
+          test -f "$NRO" || NRO=firefox-nx.nro
+          test -f "$EXT4" || EXT4=firefox.ext4
+          test -f "$NRO" || { echo "missing firefox-nx.nro"; find . -name 'firefox-nx.nro' -ls; exit 1; }
+          test -f "$EXT4" || { echo "missing firefox.ext4"; find . -name 'firefox.ext4' -ls; exit 1; }
+          cp "$NRO" release/firefox-nx.nro
+          cp "$EXT4" release/firefox.ext4
           RELEASE_TAG="${GITHUB_REF_NAME}" bash scripts/ci-release-manifest.sh \
             release/firefox-nx.nro release/firefox.ext4 release/manifest.txt
           sha256sum release/firefox-nx.nro release/firefox.ext4 | tee release/SHA256SUMS
