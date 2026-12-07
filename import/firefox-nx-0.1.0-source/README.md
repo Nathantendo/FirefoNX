@@ -33,7 +33,7 @@ It has all the features of a standard Firefox installation — tabs, bookmarks, 
 
 Build or copy **`firefox-nx.nro`** (see [Building](#building)) and install it with **`firefox.ext4`** under `sdmc:/switch/firefox-nx/`. The system image comes from [Nathantendo/firefox_ext4](https://github.com/Nathantendo/firefox_ext4/releases) or the in-app fetch on first launch.
 
-Start the hbmenu from a title that grants enough memory when possible. The launcher shows a one-time experimental-use notice on first run.
+Start it from the hbmenu with a title that grants enough memory when possible. The launcher shows a one-time experimental-use notice on first run.
 
 ## Features
 
