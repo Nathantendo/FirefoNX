@@ -376,6 +376,5 @@ int gx_launcher_launch(const char *url)
 			break;
 		}
 	snprintf(out, sizeof(out), "%s%s%s%s\n", opts, p, url[0] ? " " : "", url);
-	(void)f;
 	return start_browser(out);
 }
