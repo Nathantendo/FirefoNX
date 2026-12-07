@@ -1,0 +1,4 @@
+*.sh text eol=lf
+*.S text eol=lf
+releases/**/*.nro filter=lfs diff=lfs merge=lfs -text
+releases/**/*-source.zip filter=lfs diff=lfs merge=lfs -text

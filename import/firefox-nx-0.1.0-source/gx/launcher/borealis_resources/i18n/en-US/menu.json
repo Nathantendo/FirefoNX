@@ -1,0 +1,22 @@
+{
+    "app_name": "FirefoNX",
+    "tab_home": "Browse",
+    "tab_bookmarks": "Bookmarks",
+    "tab_settings": "Settings",
+    "tab_about": "About",
+    "home_search_title": "Search or enter address",
+    "home_search_sub": "Open the keyboard to search or type a URL",
+    "home_section_links": "Quick links",
+    "home_start": "Start page",
+    "home_start_sub": "Firefox home",
+    "home_private": "Private window",
+    "home_private_sub": "Browse without saving history",
+    "home_google": "Google",
+    "home_youtube": "YouTube",
+    "home_addons": "Add-ons",
+    "home_github": "Project on GitHub",
+    "home_missing_image": "Place firefox.ext4 next to this NRO before browsing.",
+    "about_tagline": "Firefox for Nintendo Switch — browse the web with your controller.",
+    "about_version": "Version",
+    "about_stack": "Firefox ESR on Linux (LKL) · Borealis launcher"
+}

@@ -1,0 +1,115 @@
+<brls:Box
+    width="auto"
+    height="auto"
+    axis="column"
+    paddingTop="@style/brls/sidebar/padding_top"
+    paddingLeft="@style/brls/sidebar/padding_left"
+    paddingRight="@style/brls/sidebar/padding_right"
+    paddingBottom="@style/brls/sidebar/padding_bottom">
+
+    <brls:ScrollingFrame
+        width="auto"
+        height="auto"
+        grow="1.0"
+        scrollbar="true">
+
+        <brls:Box
+            width="auto"
+            height="auto"
+            axis="column"
+            spacing="0">
+
+            <brls:Label
+                id="warn_missing"
+                width="auto"
+                height="auto"
+                fontSize="16"
+                singleLine="false"
+                textColor="@theme/brls/material/color_red"
+                marginBottom="16"
+                visibility="gone"
+                text="@i18n/menu/home_missing_image" />
+
+            <brls:Box
+                id="row_search"
+                width="auto"
+                height="auto"
+                axis="column"
+                focusable="true"
+                paddingTop="14"
+                paddingBottom="14"
+                paddingLeft="20"
+                paddingRight="20"
+                marginBottom="8"
+                backgroundColor="@theme/brls/backdrop">
+
+                <brls:Label
+                    width="auto"
+                    height="auto"
+                    fontSize="22"
+                    text="@i18n/menu/home_search_title" />
+
+                <brls:Label
+                    width="auto"
+                    height="auto"
+                    fontSize="15"
+                    marginTop="4"
+                    textColor="@theme/brls/list/listItem_value_color"
+                    text="@i18n/menu/home_search_sub" />
+            </brls:Box>
+
+            <brls:Label
+                width="auto"
+                height="auto"
+                fontSize="14"
+                marginTop="16"
+                marginBottom="8"
+                marginLeft="8"
+                textColor="@theme/brls/list/listItem_value_color"
+                text="@i18n/menu/home_section_links" />
+
+            <brls:Box id="row_start" width="auto" height="auto" axis="column" focusable="true"
+                paddingTop="12" paddingBottom="12" paddingLeft="20" paddingRight="20">
+                <brls:Label width="auto" height="auto" fontSize="20" text="@i18n/menu/home_start" />
+                <brls:Label width="auto" height="auto" fontSize="14" marginTop="2"
+                    textColor="@theme/brls/list/listItem_value_color" text="@i18n/menu/home_start_sub" />
+            </brls:Box>
+
+            <brls:Box id="row_private" width="auto" height="auto" axis="column" focusable="true"
+                paddingTop="12" paddingBottom="12" paddingLeft="20" paddingRight="20">
+                <brls:Label width="auto" height="auto" fontSize="20" text="@i18n/menu/home_private" />
+                <brls:Label width="auto" height="auto" fontSize="14" marginTop="2"
+                    textColor="@theme/brls/list/listItem_value_color" text="@i18n/menu/home_private_sub" />
+            </brls:Box>
+
+            <brls:Box id="row_google" width="auto" height="auto" axis="column" focusable="true"
+                paddingTop="12" paddingBottom="12" paddingLeft="20" paddingRight="20">
+                <brls:Label width="auto" height="auto" fontSize="20" text="@i18n/menu/home_google" />
+                <brls:Label width="auto" height="auto" fontSize="14" marginTop="2"
+                    textColor="@theme/brls/list/listItem_value_color" text="https://google.com" />
+            </brls:Box>
+
+            <brls:Box id="row_youtube" width="auto" height="auto" axis="column" focusable="true"
+                paddingTop="12" paddingBottom="12" paddingLeft="20" paddingRight="20">
+                <brls:Label width="auto" height="auto" fontSize="20" text="@i18n/menu/home_youtube" />
+                <brls:Label width="auto" height="auto" fontSize="14" marginTop="2"
+                    textColor="@theme/brls/list/listItem_value_color" text="https://youtube.com" />
+            </brls:Box>
+
+            <brls:Box id="row_addons" width="auto" height="auto" axis="column" focusable="true"
+                paddingTop="12" paddingBottom="12" paddingLeft="20" paddingRight="20">
+                <brls:Label width="auto" height="auto" fontSize="20" text="@i18n/menu/home_addons" />
+                <brls:Label width="auto" height="auto" fontSize="14" marginTop="2"
+                    textColor="@theme/brls/list/listItem_value_color" text="addons.mozilla.org" />
+            </brls:Box>
+
+            <brls:Box id="row_github" width="auto" height="auto" axis="column" focusable="true"
+                paddingTop="12" paddingBottom="12" paddingLeft="20" paddingRight="20">
+                <brls:Label width="auto" height="auto" fontSize="20" text="@i18n/menu/home_github" />
+                <brls:Label width="auto" height="auto" fontSize="14" marginTop="2"
+                    textColor="@theme/brls/list/listItem_value_color" text="github.com/shodowlo/firefox-ounce" />
+            </brls:Box>
+
+        </brls:Box>
+    </brls:ScrollingFrame>
+</brls:Box>
