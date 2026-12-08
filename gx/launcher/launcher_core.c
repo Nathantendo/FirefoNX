@@ -355,11 +355,21 @@ int gx_launcher_launch(const char *url)
 	}
 #endif
 
+	/* settings.multiprocess is Chromium-only (-P); Firefox always uses libgxproc vfork. */
 	snprintf(cmd, sizeof(cmd), "%s--profile /root/ffprofile --no-remote%s", FIREFOX_COMMAND,
 		 go_private ? " --private-window" : "");
 	p = cmd;
 	if (settings.diagnostics)
 		strcat(opts, "-p ");
+	/* -xd sync virtio-blk (async_disk off); -xp guest thread priorities off. */
+	if (!settings.async_disk || !settings.priorities) {
+		strcat(opts, "-x");
+		if (!settings.async_disk)
+			strcat(opts, "d");
+		if (!settings.priorities)
+			strcat(opts, "p");
+		strcat(opts, " ");
+	}
 	if (settings.profile_mb > 0)
 		snprintf(opts + strlen(opts), sizeof(opts) - strlen(opts), "-S%d ", settings.profile_mb);
 #ifdef __SWITCH2__

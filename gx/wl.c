@@ -32,6 +32,10 @@ void gx_boot_splash_on_visible_frame(void);
 #define MAX_POOLS 64
 #define MAX_CALLBACKS 16
 #define FRAME_NS 16666666ULL
+/* After the main window stops getting new buffers: end the page CPU boost. */
+#define WL_PAGE_QUIET_NS 3000000000ULL
+
+static u64 wl_page_last_buffer_ns;
 
 enum {
 	T_NONE, T_DISPLAY, T_REGISTRY, T_COMPOSITOR, T_SHM, T_POOL, T_BUFFER, T_SURFACE,
@@ -460,6 +464,11 @@ static void compose(void)
 
 	if (!window)
 		return;
+	if (gmem_firefox && wl_page_last_buffer_ns &&
+	    host_now_ns() - wl_page_last_buffer_ns > WL_PAGE_QUIET_NS) {
+		host_busy(0);
+		wl_page_last_buffer_ns = 0;
+	}
 #ifdef GX_USE_BOREALIS
 	gx_boot_splash_on_visible_frame();
 #endif
@@ -532,6 +541,10 @@ static void show(struct object *surface, uint32_t surface_id)
 	if (!buffer || buffer->type != T_BUFFER)
 		return;
 	if (surface_id == main_surface) {
+		if (gmem_firefox && surface->pending && surface->pending != main_buffer) {
+			host_busy(1);
+			wl_page_last_buffer_ns = host_now_ns();
+		}
 		if (main_buffer && main_buffer != surface->pending)
 			event(main_buffer, 0, "");   /* wl_buffer.release */
 		main_buffer = surface->pending;
