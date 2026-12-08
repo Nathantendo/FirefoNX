@@ -1,6 +1,7 @@
 # FirefoNX: LKL, firefox.ext4, firefox-nx.nro; CI pre-release on main, full release on v* tags.
 name: Release
-run-name: ${{ github.event.head_commit.message || format('Manual release #{0}', github.run_number) }}
+# head_commit.message is multiline; run-name rejects newlines. Empty on push → GitHub uses the subject line.
+run-name: ${{ github.event_name == 'workflow_dispatch' && format('Manual release #{0}', github.run_number) || '' }}
 
 on:
   push:
