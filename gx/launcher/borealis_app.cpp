@@ -468,13 +468,6 @@ brls::View* makeBookmarksTab()
     box->setPadding(8);
     scroll->setContentView(box);
 
-    auto* intro = new brls::Label();
-    intro->setText("A opens · Y edits · Saved to sites.ini on the SD card.");
-    intro->setFontSize(16);
-    intro->setSingleLine(false);
-    intro->setMarginBottom(12);
-    box->addView(intro);
-
     addActionRow(box, "Add bookmark", "New site", [] { openBookmarkEditor(-1); });
 
     s_focusedBookmark = -1;
