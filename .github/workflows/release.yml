@@ -32,7 +32,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: /work/linux
-          key: lkl-${{ env.LINUX_REF }}-${{ hashFiles('gx/lkl/**', 'scripts/ci-clone-linux.sh') }}
+          key: lkl-gnu-${{ env.LINUX_REF }}-${{ hashFiles('gx/lkl/patch-kernel.sh', 'gx/lkl/kernel/*.c', 'gx/lkl/cpu-dump.c', 'gx/lkl/hostfs/*', 'scripts/ci-clone-linux.sh') }}
+          restore-keys: |
+            lkl-gnu-${{ env.LINUX_REF }}-
 
       - name: Install toolchain and Mesa arm64 (multiarch + cross together)
         run: |
@@ -119,11 +121,14 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Cache Linux tree
+      - name: Cache Linux tree (LKL, devkit cross)
         uses: actions/cache@v4
         with:
           path: /work/linux
-          key: lkl-${{ env.LINUX_REF }}-${{ hashFiles('gx/lkl/**', 'scripts/ci-clone-linux.sh') }}
+          key: lkl-elf-${{ env.LINUX_REF }}-${{ hashFiles('gx/lkl/patch-kernel.sh', 'gx/lkl/kernel/*.c', 'gx/lkl/cpu-dump.c', 'gx/lkl/hostfs/*', 'scripts/ci-clone-linux.sh') }}
+          restore-keys: |
+            lkl-elf-${{ env.LINUX_REF }}-
+            lkl-gnu-${{ env.LINUX_REF }}-
 
       - name: Install host tools for nx kernel / Borealis
         run: |
