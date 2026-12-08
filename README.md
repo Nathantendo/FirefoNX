@@ -17,8 +17,7 @@ Download `firefox-nx.nro` from the [Releases Page](https://github.com/Nathantend
 Start it from the hbmenu with a title that grants enough memory when possible for a better experience, a forwarder NSP is recommended if you're on emummc.
 ## Features
 
-Firefox with tabs, HTTPS, add-ons, and profiles stored in **`profile.ext4`**. A Borealis-style launcher provides browse, bookmarks, and settings; default controls map the right stick to the pointer and ZL/A to click.
-
+Firefox with tabs, HTTPS, add-ons, and profiles stored in **`profile.ext4`**. The launcher UI uses borealis. 
 Widevine DRM streaming is not supported. Stability and performance vary — treat FirefoNX as experimental software.
 
 ## Building
