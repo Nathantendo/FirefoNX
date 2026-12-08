@@ -1,90 +1,58 @@
 # AGENTS.md
 
-Guide for coding agents working in **FirefoNX** — a Nintendo Switch homebrew port of Firefox (forked from [Firefox Ounce](https://github.com/shodowlo/firefox-ounce)). The app runs Linux (LKL) inside an `.nro`, then launches a cross-compiled Firefox guest.
+Notes for anyone (human or agent) hacking on **FirefoNX** — Firefox on the Nintendo Switch. We boot a small Linux kernel (LKL) inside a homebrew `.nro`, then run a cross-built Firefox as the guest. Upstream DNA is [Firefox Ounce](https://github.com/shodowlo/firefox-ounce); this fork targets the original Switch.
 
-## Before you edit
+Start with [README.md](README.md) for install and the full build story.
 
-- Read [README.md](README.md) for install, features, and the canonical build command.
-- Prefer **small, focused diffs**. Match existing style in the file you touch.
-- **`third_party/`** is vendored upstream code (Borealis, etc.). Avoid changing it unless the task explicitly requires it; launcher-specific overrides live under `gx/launcher/borealis_resources/`.
-- Runtime artifacts (`profile.ext4`, `firefox.ext4`) and large build outputs are external or under `gx/dist-nx/` — do not commit them.
+## Ground rules
 
-## Repository map
+Keep diffs small and match the file you are in. Leave `third_party/` alone unless the task really needs it — launcher-specific UI assets live in `gx/launcher/borealis_resources/`. Do not commit `profile.ext4`, `firefox.ext4`, or stuff under `gx/dist-nx/`.
 
-```
-FirefoNX/
-├── gx/                 # Core “GX” stack: LKL integration, Switch build, launcher, guest stubs
-├── nro/                # Standalone LKL boot NRO (lower-level; FirefoNX build path uses gx/)
-├── firefox/            # Firefox profile prefs, autoconfig, test pages, Firefox build scripts
-├── scripts/            # Thin wrappers around gx/ builds (Switch 1, NRO, busybox, CI helpers)
-├── pc-test/            # PC-side test harness pieces
-├── assets/             # Repo assets
-├── docs/licenses/      # Third-party license texts
-└── third_party/        # Vendored dependencies (chiefly Borealis)
-```
+## How the repo is laid out
 
-### `gx/` — where most Switch logic lives
+Most day-to-day work is under **`gx/`**. That is the Switch stack: build scripts, the launcher you see before Firefox opens, and guest glue (graphics, process, and so on).
 
-| Path | Role |
-|------|------|
-| `gx/build-lkl.sh` | Build the LKL (Linux Kernel Library) kernel used on-device. |
-| `gx/build-pc.sh` | Build PC guest libraries and sysroot pieces (`libgxproc.so`, etc.); set `PC_OUT`. |
-| `gx/build-nx.sh` | Full Switch `.nro` layout → `gx/dist-nx/switch/firefox-nx/firefox-nx.nro`. |
-| `gx/launcher/` | Home screen / settings UI before Firefox starts. Borealis UI: `borealis_*.cpp`; shared C API: `launcher_*.c`, `launcher_api.h`. Legacy framebuffer UI: `main.c` (when Borealis is disabled). |
-| `gx/guest/` | Guest-side glue (process, video, Vulkan, audio stubs). |
-| `gx/lkl/` | LKL host integration (hostfs, kernel-related pieces). |
-| `gx/tests/` | GX tests (often skipped locally with `NO_TESTS=1`). |
+- **`gx/launcher/`** — Home screen, settings, updates, bookmarks. Borealis UI is in `borealis_*.cpp`; shared logic is in `launcher_*.c` / `launcher_api.h`. `main.c` is the older framebuffer launcher if Borealis is off.
+- **`gx/guest/`** — What runs inside the Linux guest next to Firefox.
+- **`gx/build-lkl.sh`**, **`gx/build-pc.sh`**, **`gx/build-nx.sh`** — Kernel, PC sysroot (`PC_OUT`, e.g. `libgxproc.so`), then the `.nro` you ship.
+- **`firefox/`** — Default prefs, autoconfig, Firefox build helpers, and simple `www/` pages for manual testing.
+- **`scripts/`** — Convenience entry points; **`build-switch1.sh`** is the usual Switch 1 build (devkitPro checks, then `gx/build-nx.sh`).
+- **`nro/`** — A small standalone LKL boot sample. The real release path goes through `gx/`, but `nro/source/main.c` is a good read for kernel/thread/display quirks.
 
-**Typical launch flow:** Borealis (or legacy) launcher writes launch args → same binary reloads as browser → LKL boots → Firefox runs inside the guest environment.
+Rough runtime path: launcher picks what to open → writes launch args → same binary comes back as the browser → LKL starts → Firefox runs in the guest.
 
-### `firefox/`
+## Build (quick check)
 
-Firefox packaging for this port: `image/` prefs, `autoconfig/`, `build-firefox.sh` / related scripts, and `www/` HTML fixtures for manual testing in the browser.
-
-### `scripts/`
-
-Entry points maintainers use daily:
-
-- `build-switch1.sh` — **original Switch (FirefoNX)**; checks devkitPro, `PC_OUT`, then runs `gx/build-nx.sh`.
-- `build-nro.sh`, `build-lkl.sh`, `build-firefox-ext4.sh`, busybox helpers — supporting artifacts.
-- `pc-test.sh`, `where-crash.sh` — debugging on PC or on-device stage logs.
-
-### `nro/`
-
-Minimal libnx program that boots LKL (`source/main.c`, `nx_exec.c`, `nx_host.c`). Useful reference for kernel threading/display constraints; the shipping build is orchestrated through `gx/`.
-
-## Building (agent sanity check)
-
-Full Switch 1 build from repo root (needs devkitPro **switch-dev**, LKL, and `PC_OUT`):
+From the repo root, with devkitPro **switch-dev** and `PC_OUT` set up:
 
 ```bash
 bash gx/build-lkl.sh && NO_TESTS=1 bash gx/build-pc.sh && bash scripts/build-switch1.sh
 ```
 
-Output: `gx/dist-nx/switch/firefox-nx/firefox-nx.nro`.
+You want **`gx/dist-nx/switch/firefox-nx/firefox-nx.nro`**. This fork is Switch 1 — leave `SWITCH2=1` alone unless you are deliberately working on Switch 2 / Ounce tooling.
 
-Do not set `SWITCH2=1` for this fork’s primary target unless the task is explicitly about Switch 2 / Ounce tooling.
+## Where to look
 
-## Where to change things
+| You want to… | Look in… |
+|--------------|----------|
+| Change the launcher or SD-card behavior | `gx/launcher/` |
+| Tweak the Switch binary or packaging | `gx/build-nx.sh`, `scripts/build-switch1.sh` |
+| Fix guest video/process/audio paths | `gx/guest/` |
+| Change Firefox defaults or policy | `firefox/image/`, `firefox/autoconfig/` |
+| Touch release CI | `.github/workflows/`, `scripts/ci-*.sh` |
 
-| Goal | Start here |
-|------|------------|
-| Launcher UI, bookmarks, updates, SD paths | `gx/launcher/` (+ `borealis_resources/` for XML/i18n/assets) |
-| Switch binary / link flags / dist layout | `gx/build-nx.sh`, `scripts/build-switch1.sh` |
-| Guest behavior (graphics, process) | `gx/guest/` |
-| Firefox defaults / policies | `firefox/image/`, `firefox/autoconfig/`, `firefox/gx-prefs.js` |
-| CI / release automation | `.github/workflows/`, `scripts/ci-*.sh` |
+## Commits, PRs, and comments
 
-## Writing style (commits, PRs, comments)
+Write like a teammate, not a template engine.
 
-Keep prose **plain and short**. Do not overcomplicate:
+**Commits:** Short imperative subject (`Fix bookmark save on exit`). Add a body line only when the why is not obvious.
 
-- **Commit messages:** One line summary in imperative mood (`Fix bookmark save on exit`). Optional second line only if the why is non-obvious. No essays, no bullet novels, no “This commit…”.
-- **PR descriptions:** What changed, why, and how to test — a few sentences or a tight bullet list. Skip filler (“In this PR we…”), architecture lectures, and AI disclaimers.
-- **Code comments:** Explain non-obvious behavior or hardware/kernel constraints (see existing comments in `nro/source/main.c` for the right level). Do not restate what the code already says, and do not add comment banners on every edit.
+**PRs:** Say what changed, why, and how to test. A few sentences is enough.
 
-Same rule for **issue comments** and review replies: be direct.
+**Comments in code:** Only where something is not obvious — timing, kernel constraints, weird hardware behavior. The comments in `nro/source/main.c` are the right bar. Do not narrate every line you touch.
+
+Same tone for review replies: direct and useful.
 
 ## Licenses
 
-Multiple licenses apply (GPL-2.0, MPL-2.0, etc.). See [docs/licenses/README.md](docs/licenses/README.md). Respect upstream headers when copying or patching.
+This tree mixes licenses (GPL-2.0, MPL-2.0, and others). See [docs/licenses/README.md](docs/licenses/README.md) and keep upstream headers when you copy or patch.
