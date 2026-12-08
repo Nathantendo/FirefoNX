@@ -361,9 +361,7 @@ public:
                 snprintf(in, sizeof(in), "%s", s_editDraft.url);
             if (!gx_launcher_ask("Web address", "https://…", s_editDraft.url[0] ? in : "", in, sizeof(in)))
                 return true;
-            char url[600];
-            normalizeUrlInput(in, url, sizeof(url));
-            snprintf(s_editDraft.url, sizeof(s_editDraft.url), "%s", url);
+            normalizeUrlInput(in, s_editDraft.url, sizeof(s_editDraft.url));
             urlCell->setDetailText(s_editDraft.url);
             return true;
         });
@@ -470,14 +468,14 @@ brls::View* makeBookmarksTab()
     box->setPadding(8);
     scroll->setContentView(box);
 
-    addActionRow(box, "Add bookmark", "Create a new entry", [] { openBookmarkEditor(-1); });
+    addActionRow(box, "Add bookmark", "New site", [] { openBookmarkEditor(-1); });
 
     s_focusedBookmark = -1;
     const int count   = gx_bookmark_count();
     if (count == 0)
     {
         auto* empty = new brls::Label();
-        empty->setText("No bookmarks yet. Add sites you visit often and open them in one tap.");
+        empty->setText("No bookmarks yet. Add one with the button above.");
         empty->setFontSize(18);
         empty->setSingleLine(false);
         empty->setMarginTop(16);
@@ -566,10 +564,9 @@ public:
         tabs->addTab("Settings", makeSettingsTab);
         tabs->addTab("About", gx_borealis_make_about_tab);
 
+        gx_borealis_configure_applet_frame_brand(tabs);
         auto* frame = new brls::AppletFrame(tabs);
         gx_borealis_about_set_applet_frame(frame);
-        frame->setTitle("");
-        frame->setIcon(BRLS_ASSET("img/firefox_logo.png"));
         return frame;
     }
 };

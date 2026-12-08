@@ -133,6 +133,30 @@ static int clean(const char *in, char *out)
 	return 0;
 }
 
+/* Join dir and name into out without -Wformat-truncation false positives. */
+static void join_path(char *out, size_t out_len, const char *dir, const char *name)
+{
+	const char *base = strcmp(dir, "/") ? dir : "";
+	size_t blen = strlen(base);
+	size_t nlen = strnlen(name, out_len);
+
+	if (blen && nlen) {
+		size_t room = out_len > blen + 1 ? out_len - blen - 1 : 0;
+
+		if (nlen > room)
+			nlen = room;
+		snprintf(out, out_len, "%.*s/%.*s", (int)blen, base, (int)nlen, name);
+	} else if (blen) {
+		snprintf(out, out_len, "%.*s", (int)(out_len - 1 < blen ? out_len - 1 : blen), base);
+	} else if (nlen) {
+		if (nlen >= out_len)
+			nlen = out_len - 1;
+		snprintf(out, out_len, "%.*s", (int)nlen, name);
+	} else {
+		out[0] = 0;
+	}
+}
+
 static unsigned long long ino_of(const char *path)
 {
 	unsigned long long h = 1469598103934665603ULL;
@@ -623,8 +647,7 @@ static void *hfs_open_dir(char *in, int *err_out)
 		for (s64 i = 0; i < got; i++) {
 			char full[PATH_LEN];
 
-			snprintf(full, sizeof(full), "%s/%s", strcmp(d->path, "/") ? d->path : "",
-				 batch[i].name);
+			join_path(full, sizeof(full), d->path, batch[i].name);
 			strcpy(d->entries[d->count].name, batch[i].name);
 			d->entries[d->count].type = batch[i].type == FsDirEntryType_Dir ? L_DT_DIR :
 						    link_at(full) ? L_DT_LNK : L_DT_REG;
@@ -658,7 +681,7 @@ static char *hfs_read_dir(void *stream, unsigned long long *pos_out, unsigned lo
 	} else {
 		name = d->entries[d->at - 2].name;
 		*type_out = d->entries[d->at - 2].type;
-		snprintf(full, sizeof(full), "%s/%s", strcmp(d->path, "/") ? d->path : "", name);
+		join_path(full, sizeof(full), d->path, name);
 		*ino_out = ino_of(full);
 	}
 	d->at++;
@@ -1061,11 +1084,6 @@ static int hfs_rename2(char *in_from, char *in_to, unsigned int flags)
 	return R_FAILED(rc) ? error_of(rc) : 0;
 }
 
-static int hfs_rename(char *from, char *to)
-{
-	return hfs_rename2(from, to, 0);
-}
-
 static int hfs_statfs(char *root, long *bsize_out, long long *blocks_out, long long *bfree_out,
 		      long long *bavail_out, long long *files_out, long long *ffree_out,
 		      void *fsid_out, int fsid_size, long *namelen_out)
@@ -1124,7 +1142,7 @@ static void empty_trash(void)
 		return;
 	while (R_SUCCEEDED(fsDirRead(&dir, &got, 32, batch)) && got > 0)
 		for (s64 i = 0; i < got; i++) {
-			snprintf(path, sizeof(path), "%s/%s", TRASH_DIR, batch[i].name);
+			join_path(path, sizeof(path), TRASH_DIR, batch[i].name);
 			fsFsDeleteFile(sd, path);
 		}
 	fsDirClose(&dir);

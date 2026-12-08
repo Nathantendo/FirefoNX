@@ -1,6 +1,5 @@
 # FirefoNX: LKL, firefox.ext4, firefox-nx.nro; CI pre-release on main, full release on v* tags.
 name: Release
-run-name: Release #${{ github.run_number }} · ${{ github.ref_name || format('{0}', github.sha) }}
 
 on:
   push:

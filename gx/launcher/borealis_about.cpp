@@ -186,34 +186,55 @@ static brls::Label *bodyLabel(const char *text, int fontSize = 16)
 	return label;
 }
 
-static brls::Header *sectionHeader(const char *title, const char *subtitle = nullptr)
+static brls::Header *sectionHeader(const char *title, const char *subtitle = nullptr, float marginTop = 20.0f)
 {
 	auto *header = new brls::Header();
 	header->setTitle(title);
 	if (subtitle && subtitle[0])
 		header->setSubtitle(subtitle);
-	header->setMarginTop(8);
-	header->setMarginBottom(4);
+	header->setMarginTop(marginTop);
+	header->setMarginBottom(8);
 	noFocusOrHighlight(header);
 	return header;
 }
 
-static brls::Box *surfaceCard()
+static brls::Box *surfaceCard(float padding = 20.0f)
 {
 	auto *card = new brls::Box(brls::Axis::COLUMN);
-	card->setPadding(16);
-	card->setCornerRadius(8);
-	card->setMarginBottom(8);
+	card->setPadding(padding);
+	card->setCornerRadius(12);
+	card->setMarginBottom(12);
 	card->setBackgroundColor(themeColor("brls/sidebar/background"));
+	return card;
+}
+
+static brls::Box *groupedListCard()
+{
+	return surfaceCard(4);
+}
+
+static brls::Box *makeAboutIntro()
+{
+	auto *card = surfaceCard();
+	auto *tagline = bodyLabel("Firefox for Nintendo Switch — Debian ESR on Linux (LKL) with a Wayland compositor.",
+	                          18);
+	auto *ver =
+	    bodyLabel((std::string("Version ") + GX_VERSION).c_str(), 15);
+	ver->setTextColor(themeColor("brls/list/listItem_value_color"));
+	ver->setMarginTop(10);
+	noFocusOrHighlight(tagline);
+	noFocusOrHighlight(ver);
+	card->addView(tagline);
+	card->addView(ver);
 	return card;
 }
 
 static void addCreditLine(brls::Box *box, const char *name, const char *detail)
 {
 	auto *row = new brls::Box(brls::Axis::COLUMN);
-	row->setMarginBottom(10);
-	auto *who = bodyLabel(name, 18);
-	auto *what = bodyLabel(detail, 15);
+	row->setMarginBottom(8);
+	auto *who = bodyLabel(name, 17);
+	auto *what = bodyLabel(detail, 14);
 	what->setTextColor(themeColor("brls/list/listItem_value_color"));
 	what->setMarginTop(2);
 	noFocusOrHighlight(who);
@@ -224,18 +245,36 @@ static void addCreditLine(brls::Box *box, const char *name, const char *detail)
 	box->addView(row);
 }
 
+static brls::Box *makeCreditsPanel()
+{
+	auto *card = surfaceCard();
+	addCreditLine(card, "Nathantendo & shodowlo", "Host, launcher, and integration");
+	addCreditLine(card, "mnnobre", "lkl-switch");
+	addCreditLine(card, "Mozilla", "Firefox ESR");
+	addCreditLine(card, "Communities", "LKL, libnx, devkitPro, Mesa, Debian, nx-hbloader");
+	addCreditLine(card, "ouncebrew", "Switch 2 tooling (kaiHEN, OunceVK, and related)");
+
+	auto *thanks = bodyLabel("UI by Borealis — thanks to Natinusala, xfangfang, and contributors.", 14);
+	thanks->setTextColor(themeColor("brls/list/listItem_value_color"));
+	thanks->setMarginTop(12);
+	noFocusOrHighlight(thanks);
+	card->addView(thanks);
+	return card;
+}
+
 static brls::View *makeLicenseDetailView(const std::string &title, const std::string &detail,
                                          const std::string &body)
 {
 	auto *scroll = new brls::ScrollingFrame();
 	scroll->setGrow(1.0f);
+	gx_borealis_configure_applet_frame_brand(scroll);
 	auto *box = new brls::Box(brls::Axis::COLUMN);
-	box->setPadding(20);
+	box->setPadding(24);
 	scroll->setContentView(box);
 
-	box->addView(sectionHeader(title.c_str(), detail.c_str()));
-	auto *text = bodyLabel(body.c_str(), 16);
-	text->setMarginTop(4);
+	box->addView(sectionHeader(title.c_str(), detail.c_str(), 0));
+	auto *text = bodyLabel(body.c_str(), 15);
+	text->setMarginTop(8);
 	box->addView(text);
 	return scroll;
 }
@@ -249,58 +288,9 @@ static void openLicenseDetail(const std::string &title, const std::string &detai
 	s_appletFrame->pushContentView(makeLicenseDetailView(title, detail, body));
 }
 
-} // namespace
-
-void gx_borealis_about_set_applet_frame(brls::AppletFrame *frame)
+static brls::Box *makeLicensesPanel()
 {
-	s_appletFrame = frame;
-}
-
-brls::View *gx_borealis_make_about_tab()
-{
-	auto *scroll = new brls::ScrollingFrame();
-	auto *box = new brls::Box(brls::Axis::COLUMN);
-	box->setPadding(12);
-	box->setPaddingBottom(32);
-	scroll->setContentView(box);
-
-	box->addView(gx_borealis_make_home_header());
-
-	auto *tagline = bodyLabel(
-	    "Firefox on Nintendo Switch — Linux as a library, Debian Firefox ESR, and a Wayland compositor on the "
-	    "console GPU.",
-	    17);
-	tagline->setMarginTop(4);
-	tagline->setMarginBottom(16);
-	noFocusOrHighlight(tagline);
-	box->addView(tagline);
-
-	box->addView(sectionHeader("Credits", "People and projects behind FirefoNX"));
-	auto *creditsCard = surfaceCard();
-	addCreditLine(creditsCard, "Nathantendo & shodowlo", "FirefoNX host, launcher, and integration");
-	addCreditLine(creditsCard, "mnnobre", "lkl-switch — Linux inside an NRO");
-	addCreditLine(creditsCard, "Mozilla", "Firefox ESR");
-	addCreditLine(creditsCard, "Communities", "LKL, libnx, devkitPro, Mesa, Debian, nx-hbloader");
-	addCreditLine(creditsCard, "ouncebrew", "kaiHEN, ounce-devkit, libounce & OunceVK (Switch 2)");
-	box->addView(creditsCard);
-
-	auto *thanksCard = surfaceCard();
-	thanksCard->setPadding(20);
-	box->addView(sectionHeader("Thank you — Borealis team", nullptr));
-	thanksCard->addView(bodyLabel(
-	    "Heartfelt thanks to Natinusala, xfangfang, and everyone who builds and maintains Borealis — the "
-	    "open-source, Switch-style UI toolkit this home library is built on. Your work is what makes FirefoNX "
-	    "feel at home on the console.",
-	    17));
-	box->addView(thanksCard);
-
-	box->addView(sectionHeader("Open source licenses", "Press A to read a component's notice"));
-	auto *hint = bodyLabel("B goes back from a license screen.", 14);
-	hint->setTextColor(themeColor("brls/list/listItem_value_color"));
-	hint->setMarginBottom(6);
-	noFocusOrHighlight(hint);
-	box->addView(hint);
-
+	auto *card = groupedListCard();
 	for (const LicenseEntry &entry : kLicenses) {
 		auto *cell = new brls::DetailCell();
 		cell->setText(entry.component);
@@ -315,14 +305,38 @@ brls::View *gx_borealis_make_about_tab()
 			openLicenseDetail(licenseTitle, licenseDetail, loadEmbeddedLicense(e));
 			return true;
 		});
-		box->addView(cell);
+		card->addView(cell);
 	}
+	return card;
+}
+
+} // namespace
+
+void gx_borealis_about_set_applet_frame(brls::AppletFrame *frame)
+{
+	s_appletFrame = frame;
+}
+
+brls::View *gx_borealis_make_about_tab()
+{
+	auto *scroll = new brls::ScrollingFrame();
+	auto *box = new brls::Box(brls::Axis::COLUMN);
+	box->setPadding(20);
+	box->setPaddingTop(8);
+	box->setPaddingBottom(40);
+	scroll->setContentView(box);
+
+	box->addView(makeAboutIntro());
+	box->addView(sectionHeader("Credits", nullptr, 4));
+	box->addView(makeCreditsPanel());
+	box->addView(sectionHeader("Open source licenses", "A · read full text   B · back"));
+	box->addView(makeLicensesPanel());
 
 	auto *footer = bodyLabel(
-	    "FirefoNX is not affiliated with Mozilla, Debian, or Nintendo. Firefox® and the Firefox logo are "
-	    "trademarks of the Mozilla Foundation.",
-	    14);
-	footer->setMarginTop(20);
+	    "Not affiliated with Mozilla, Debian, or Nintendo. Firefox® and the Firefox logo are trademarks of "
+	    "the Mozilla Foundation.",
+	    13);
+	footer->setMarginTop(16);
 	footer->setTextColor(themeColor("brls/list/listItem_value_color"));
 	noFocusOrHighlight(footer);
 	box->addView(footer);
