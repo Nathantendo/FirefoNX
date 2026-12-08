@@ -1236,12 +1236,12 @@ static const struct program_fix {
 	  { 0x91002260u /* add x0, x19, #0x8 */, 0xa9424ff4u, 0xf9400bf5u, 0xa8c37bfdu,
 	    0xd50323bfu /* autiasp */, 0x14000000u /* b ... (any) */, 0xd4200020u /* brk #1 */,
 	    0xd4200000u /* brk #0 */ },
-	  5, 0x17fffff9u /* b -0x1c: to the add x0, x19, #0x8 */ },
+	  5, 0x17fffff9u /* b -0x1c: to the add x0, x19, #0x8 */, { 0 } },
 	{ "/usr/lib/chromium/chromium", { 0x8bd3370, 0x8b930d4 },
 	  { 0xf9403508u, 0xd63f0100u, 0xf9408660u /* ldr x0, [x19, #264] */, 0xf9400008u,
 	    0xf9402d08u, 0xd63f0100u /* blr x8 */, 0x979e29f4u /* bl: headless? */,
 	    0x370005c0u /* tbnz w0, #0, +0xb8: no watchdog */ },
-	  -1, 0x1400002eu /* b +0xb8: never a watchdog */ },
+	  -1, 0x1400002eu /* b +0xb8: never a watchdog */, { 0 } },
 	/* Firefox (Debian's firefox-esr 153.7.0esr-1~deb12u1, arm64) takes a
 	 * touch only in a window it has registered for them
 	 * (nsWindow::OnTouchEvent: if (!mHandleTouchEvent) return FALSE, set by
@@ -1252,7 +1252,7 @@ static const struct program_fix {
 	{ "/usr/lib/firefox-esr/libxul.so", { 0x684f4c4 },
 	  { 0xc8dffed5u, 0xb4003395u, 0xb4000095u, 0xb9400aa8u, 0x7100111fu, 0x5400340au,
 	    0xb942ca68u /* ldr w8, [x19, #712] */, 0x372001e8u /* tbnz w8, #4, +0x3c: registered */ },
-	  -1, 0x1400000fu /* b +0x3c: as if it were */ },
+	  -1, 0x1400000fu /* b +0x3c: as if it were */, { 0 } },
 #if defined(__SWITCH2__) && !defined(GX_RO_MEMORY)
 	/* A stock kaiHEN: code can only be in the window of the images (1.25
 	 * GB), where SpiderMonkey's 2 GB for its code cannot fit. Its limit
@@ -1261,19 +1261,19 @@ static const struct program_fix {
 	 * 64 KB to 0x700: 112 MB (a branch reaches all of it from the island). */
 	{ "/usr/lib/firefox-esr/libxul.so", { 0x76bffb4 },
 	  { 0xca080148u, 0xf94022aau, 0x0b09010bu, 0xa904a2a9u, 0x9240016bu, 0x8b0a016bu, 0x54000122u, 0x528ff808u },
-	  -1, 0x52800008u | (GX_FF_JIT_MB * 16u << 5) },
-	{ "/usr/lib/firefox-esr/libxul.so", { 0x76bffdc },
+	  -1, 0x52800008u | (GX_FF_JIT_MB * 16u << 5), { 0 } },
+	  { "/usr/lib/firefox-esr/libxul.so", { 0x76bffdc },
 	  { 0xeb08017fu, 0x9a8b83f9u, 0x948f44b6u, 0xaa1903f8u, 0x1400002bu, 0xaa1f03e9u, 0x910182a8u, 0x528ff80au },
-	  -1, 0x5280000au | (GX_FF_JIT_MB * 16u << 5) },
-	{ "/usr/lib/firefox-esr/libxul.so", { 0x76c03e0 },
+	  -1, 0x5280000au | (GX_FF_JIT_MB * 16u << 5), { 0 } },
+	  { "/usr/lib/firefox-esr/libxul.so", { 0x76c03e0 },
 	  { 0x940b9dceu, 0xaa0003f4u, 0x97fa9ff0u, 0xcb0003e8u, 0xb0fc57a6u, 0x910cd4c6u, 0x8a544900u, 0x52aff801u },
-	  -1, 0x52a00001u | (GX_FF_JIT_MB * 16u << 5) },
-	{ "/usr/lib/firefox-esr/libxul.so", { 0x76c0208 },
+	  -1, 0x52a00001u | (GX_FF_JIT_MB * 16u << 5), { 0 } },
+	  { "/usr/lib/firefox-esr/libxul.so", { 0x76c0208 },
 	  { 0x948f45b9u, 0xf81d0ffeu, 0xa90157f6u, 0xa9024ff4u, 0xf9400016u, 0xeb0102dfu, 0x54000748u, 0x52aff808u },
-	  -1, 0x52a00008u | (GX_FF_JIT_MB * 16u << 5) },
-	{ "/usr/lib/firefox-esr/libxul.so", { 0x76c0530 },
+	  -1, 0x52a00008u | (GX_FF_JIT_MB * 16u << 5), { 0 } },
+	  { "/usr/lib/firefox-esr/libxul.so", { 0x76c0530 },
 	  { 0x390c411fu, 0xa8c14ffeu, 0xd65f03c0u, 0xf0015748u, 0x910bc108u, 0x52800029u, 0xc8dffd08u, 0x72aff809u },
-	  -1, 0x72a00009u | (GX_FF_JIT_MB * 16u << 5) },
+	  -1, 0x72a00009u | (GX_FF_JIT_MB * 16u << 5), { 0 } },
 	/* A page that asks to be isolated (COOP and COEP: Cloudflare's checks,
 	 * games with SharedArrayBuffer) has a process of its own in Firefox, of
 	 * the type "webCOOP+COEP=...", which there is no room for here: it loaded
@@ -1284,7 +1284,7 @@ static const struct program_fix {
 	 * in one address space here: another one would protect nothing. */
 	{ "/usr/lib/firefox-esr/libxul.so", { 0x6370e1c },
 	  { 0xd63f0100u, 0x3943a3e1u, 0xaa1303e0u, 0x94000512u, 0x394303e8u, 0x12000009u, 0x7100011fu, 0x52800048u },
-	  -1, 0x52800008u /* mov w8, #0 */ },
+	  -1, 0x52800008u /* mov w8, #0 */, { 0 } },
 	{ "/usr/lib/firefox-esr/libxul.so", { 0x6d9784c },
 	  { 0xd28001a9u, 0xf0fc9968u, 0x91132108u, 0xf2c00429u, 0x910023e1u, 0xf2e00049u, 0xa900a7e8u, 0x972eedfcu },
 	  -1, 0x52800020u /* mov w0, #1 */,
@@ -1297,7 +1297,7 @@ static const struct program_fix {
 	 * JavaScript ended the whole program as its code went on). */
 	{ "/usr/lib/firefox-esr/libxul.so#contiguous", { 0x76bffa8 },
 	  { 0xd35afd2au, 0xca48454au, 0xca080128u, 0xca080148u, 0xf94022aau, 0x0b09010bu, 0xa904a2a9u, 0x9240016bu },
-	  -1, 0xd280000bu /* mov x11, #0 */ },
+	  -1, 0xd280000bu /* mov x11, #0 */, { 0 } },
 #endif
 };
 

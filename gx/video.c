@@ -12,6 +12,7 @@
  * the host's side of things: nothing here calls back into the guest.
  */
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <libavcodec/avcodec.h>
@@ -46,12 +47,32 @@ static uint64_t copied, decode_ns, copy_ns, slowest_decode_ns, slowest_copy_ns;
  * browser's heap was seen to grow with every video it opened. */
 static int live_decoders;
 
-static void say_decoders(const char *what, long handle)
+static unsigned long heap_in_use_mb(void)
 {
+#ifdef __linux__
+	FILE *f = fopen("/proc/self/status", "r");
+	char line[128];
+	unsigned long kb = 0;
+
+	if (!f)
+		return 0;
+	while (fgets(line, sizeof(line), f)) {
+		if (sscanf(line, "VmRSS: %lu kB", &kb) == 1)
+			break;
+	}
+	fclose(f);
+	return kb >> 10;
+#else
 	struct mallinfo mi = mallinfo();
 
+	return (unsigned long)(mi.uordblks >> 20);
+#endif
+}
+
+static void say_decoders(const char *what, long handle)
+{
 	host_log("gx: video: decoder %ld %s, %d open; the heap has %lu MB in use\n", handle, what,
-		 live_decoders, (unsigned long)(mi.uordblks >> 20));
+		 live_decoders, heap_in_use_mb());
 }
 
 static void complain(const char *what, int error)

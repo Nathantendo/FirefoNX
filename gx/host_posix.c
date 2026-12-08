@@ -457,7 +457,7 @@ static void gl_presented(void *dpy, void *screen)
 		save_frame(path, dpy, screen);
 }
 
-static const struct glwin_host gl_host = { gl_real, gl_screen, gl_presented };
+static const struct glwin_host gl_host = { gl_real, gl_screen, gl_presented, NULL, NULL, NULL, NULL };
 
 /* The guest's windows are glwin.c's: it puts them together on the screen, and
  * the surfaces the guest has for them are its names for that. */
@@ -931,22 +931,22 @@ int host_input(struct cdp_input *in)
 	queued = next = 0;
 	memset(queue, 0, sizeof(queue));
 	if (sscanf(action, "tap %d %d", &x1, &y1) == 2) {
-		queue[queued++] = (struct cdp_input){ CDP_TOUCH_DOWN, x1, y1, "" };
-		queue[queued++] = (struct cdp_input){ CDP_TOUCH_UP, x1, y1, "" };
+		queue[queued++] = (struct cdp_input){ CDP_TOUCH_DOWN, x1, y1, 0 };
+		queue[queued++] = (struct cdp_input){ CDP_TOUCH_UP, x1, y1, 0 };
 	} else if (sscanf(action, "drag %d %d %d %d", &x1, &y1, &x2, &y2) == 4) {
-		queue[queued++] = (struct cdp_input){ CDP_TOUCH_DOWN, x1, y1, "" };
+		queue[queued++] = (struct cdp_input){ CDP_TOUCH_DOWN, x1, y1, 0 };
 		for (int i = 1; i <= 8; i++)
 			queue[queued++] = (struct cdp_input){ CDP_TOUCH_MOVE, x1 + (x2 - x1) * i / 8,
-							      y1 + (y2 - y1) * i / 8, "" };
-		queue[queued++] = (struct cdp_input){ CDP_TOUCH_UP, x2, y2, "" };
+							      y1 + (y2 - y1) * i / 8, 0 };
+		queue[queued++] = (struct cdp_input){ CDP_TOUCH_UP, x2, y2, 0 };
 	} else if (sscanf(action, "scroll %d", &y1) == 1) {
-		queue[queued++] = (struct cdp_input){ CDP_SCROLL, 0, y1, "" };
+		queue[queued++] = (struct cdp_input){ CDP_SCROLL, 0, y1, 0 };
 	} else if (!strcmp(action, "back")) {
 		queue[queued++].type = CDP_BACK;
 	} else if (!strcmp(action, "reload")) {
 		queue[queued++].type = CDP_RELOAD;
 	} else if (sscanf(action, "key %d", &x1) == 1) {
-		queue[queued++] = (struct cdp_input){ CDP_KEY, x1, 0, "" };
+		queue[queued++] = (struct cdp_input){ CDP_KEY, x1, 0, 0 };
 	} else if (!strcmp(action, "activate")) {
 		queue[queued++].type = CDP_ACTIVATE;
 	} else if (!strcmp(action, "enter")) {
@@ -960,8 +960,11 @@ int host_input(struct cdp_input *in)
 	} else if (!strncmp(action, "nav ", 4) || !strncmp(action, "text ", 5)) {
 		int nav = action[0] == 'n';
 
+		const char *payload = action + (nav ? 4 : 5);
+
 		queue[queued].type = nav ? CDP_NAVIGATE : CDP_TEXT;
-		strncpy(queue[queued].text, action + (nav ? 4 : 5), sizeof(queue[queued].text) - 1);
+		snprintf(queue[queued].text, sizeof(queue[queued].text), "%.*s",
+			 (int)(sizeof(queue[queued].text) - 1), payload);
 		queued++;
 	}
 	return host_input(in);
