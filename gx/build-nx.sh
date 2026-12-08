@@ -127,6 +127,8 @@ for opt in $WITHOUT; do
 		rm -f "$LKL/lib/lkl.o" "$LINUX/.config"
 	fi
 done
+. "$SRC/lkl/patch-lkl-host.sh"
+patch_lkl_virtio "$LKL/lib/virtio.c"
 if [ ! -e "$LKL/lib/lkl.o" ]; then
 	make -C "$LKL" CROSS_COMPILE=$CROSS -j"$(nproc)" "$LKL/lib/lkl.o" >"$OUT/kernel.log" 2>&1 ||
 		{ tail -n 40 "$OUT/kernel.log"; exit 1; }
@@ -152,6 +154,7 @@ fi
 # LKL's headers, and the parts of its host library that are not POSIX.
 rm -rf "$OUT/include"
 cp -r "$LKL/include" "$OUT/include"
+patch_lkl_icmp_header "$OUT/include/lkl/linux/icmp.h"
 printf '#define LKL_HOST_CONFIG_AARCH64 y\n#define LKL_HOST_CONFIG_VIRTIO_NET y\n#define LKL_HOST_CONFIG_VIRTIO_BLK y\n' \
 	>"$OUT/include/lkl_autoconf.h"
 cp "$LKL"/lib/{iomem.c,iomem.h,jmp_buf.c,jmp_buf.h,utils.c,virtio.c,virtio.h,virtio_net.c,virtio_blk.c,net.c,fs.c,endian.h} \

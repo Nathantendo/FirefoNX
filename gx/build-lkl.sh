@@ -19,6 +19,8 @@ WITHOUT="XFS_FS BTRFS_FS BLK_DEV_NVME NVME_CORE IPV6"
 SRC=$(cd "$(dirname "$0")" && pwd)
 # gx's changes to LKL itself (gx/lkl/kernel).
 . "$SRC/lkl/patch-kernel.sh"
+. "$SRC/lkl/patch-lkl-host.sh"
+patch_lkl_virtio "$LINUX/tools/lkl/lib/virtio.c"
 
 cd "$LINUX"
 build() { make -C tools/lkl CROSS_COMPILE=$CROSS -j"$(nproc)" >/tmp/lkl-build.log 2>&1 ||
@@ -37,4 +39,5 @@ for opt in $OPTIONS; do
 	grep -q "^CONFIG_$opt=y" .config || { echo "CONFIG_$opt did not stick"; exit 1; }
 done
 build
+patch_lkl_icmp_header "$LINUX/tools/lkl/include/lkl/linux/icmp.h"
 ls -la tools/lkl/liblkl.a
