@@ -573,10 +573,9 @@ public:
         tabs->addTab("Settings", makeSettingsTab);
         tabs->addTab("About", gx_borealis_make_about_tab);
 
+        gx_borealis_configure_applet_frame_brand(tabs);
         auto* frame = new brls::AppletFrame(tabs);
         gx_borealis_about_set_applet_frame(frame);
-        frame->setTitle("");
-        frame->setIcon(BRLS_ASSET("img/firefox_logo.png"));
         return frame;
     }
 };

@@ -101,11 +101,11 @@ void applyPendingListProgress()
     setListProgress(step, total, name);
 }
 
-brls::View* makeBrandRow(float titleSize)
+brls::View* makeBrandRow(float titleSize, brls::JustifyContent justify)
 {
     auto* row = new brls::Box(brls::Axis::ROW);
     row->setAlignItems(brls::AlignItems::CENTER);
-    row->setJustifyContent(brls::JustifyContent::CENTER);
+    row->setJustifyContent(justify);
 
     auto* logo = new brls::Image();
     logo->setImageFromRes("img/firefox_logo.png");
@@ -134,7 +134,7 @@ brls::View* makeLoadingBody(const char* status)
     column->setJustifyContent(brls::JustifyContent::CENTER);
     column->setPadding(48);
 
-    column->addView(makeBrandRow(44));
+    column->addView(makeBrandRow(44, brls::JustifyContent::CENTER));
 
     auto* ver = new brls::Label();
     ver->setText(std::string("Version ") + GX_VERSION);
@@ -436,11 +436,20 @@ int gx_borealis_boot_splash_active(void)
 
 } // extern "C"
 
+void gx_borealis_configure_applet_frame_brand(brls::View* view)
+{
+    if (!view)
+        return;
+    brls::AppletFrameItem* item = view->getAppletFrameItem();
+    item->title                 = GX_BRAND_NAME;
+    item->setIconFromRes("img/firefox_logo.png");
+}
+
 brls::View* gx_borealis_make_home_header(void)
 {
     auto* column = new brls::Box(brls::Axis::COLUMN);
     column->setMarginBottom(16);
-    column->addView(makeBrandRow(36));
+    column->addView(makeBrandRow(36, brls::JustifyContent::FLEX_START));
 
     auto* ver = new brls::Label();
     ver->setText(std::string("Version ") + GX_VERSION);

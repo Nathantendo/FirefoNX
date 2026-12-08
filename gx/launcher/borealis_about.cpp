@@ -229,6 +229,7 @@ static brls::View *makeLicenseDetailView(const std::string &title, const std::st
 {
 	auto *scroll = new brls::ScrollingFrame();
 	scroll->setGrow(1.0f);
+	gx_borealis_configure_applet_frame_brand(scroll);
 	auto *box = new brls::Box(brls::Axis::COLUMN);
 	box->setPadding(20);
 	scroll->setContentView(box);
