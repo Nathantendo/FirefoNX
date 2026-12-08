@@ -3,6 +3,7 @@
  */
 #include <borealis.hpp>
 #include <borealis/core/assets.hpp>
+#include <borealis/core/util.hpp>
 #include <borealis/views/applet_frame.hpp>
 #include <borealis/views/cells/cell_detail.hpp>
 #include <borealis/views/header.hpp>
@@ -21,140 +22,143 @@ brls::AppletFrame *s_appletFrame = nullptr;
 struct LicenseEntry {
 	const char *component;
 	const char *detail;
-	const char *body;
+	const char *resourcePath;
+	const char *preamble;
 };
 
 static const LicenseEntry kLicenses[] = {
     {
         "FirefoNX host",
         "GNU GPL v2 · Nathantendo, shodowlo",
+        "licenses/gpl-2.0.txt",
         "FirefoNX / gx host (launcher, Linux loader, Wayland compositor, and Horizon integration)\n"
-        "Copyright (C) Nathantendo, shodowlo\n\n"
-        "This program is free software; you can redistribute it and/or modify it under the terms of the GNU "
-        "General Public License as published by the Free Software Foundation; either version 2 of the License, "
-        "or (at your option) any later version.\n\n"
-        "This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even "
-        "the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public "
-        "License for more details.\n\n"
-        "You should have received a copy of the GNU General Public License along with this program. If not, see "
-        "https://www.gnu.org/licenses/old-licenses/gpl-2.0.html",
+        "Copyright (C) Nathantendo, shodowlo",
     },
     {
         "Mozilla Firefox ESR",
         "Mozilla Public License 2.0",
+        "licenses/mpl-2.0.txt",
         "Mozilla Firefox ESR\n"
         "Copyright Mozilla Foundation and contributors.\n\n"
-        "Firefox is made available under the Mozilla Public License 2.0 (MPL-2.0). Debian packages in the guest "
-        "image may include additional works under their respective licenses; see sources.debian.org.\n\n"
-        "Firefox and the Firefox logo are trademarks of the Mozilla Foundation. FirefoNX is not affiliated with "
-        "Mozilla.",
+        "Firefox and the Firefox logo are trademarks of the Mozilla Foundation. FirefoNX is not "
+        "affiliated with Mozilla. Debian packages in the guest image may include additional works "
+        "under their respective licenses.",
     },
     {
         "Linux kernel (LKL)",
         "GNU GPL v2",
+        "licenses/gpl-2.0.txt",
         "Linux kernel, used through Linux as a Library (LKL).\n"
-        "Copyright Linus Torvalds and many contributors.\n\n"
-        "Licensed under the GNU General Public License version 2. See https://www.gnu.org/licenses/gpl-2.0.html",
+        "Copyright Linus Torvalds and many contributors.",
     },
     {
         "libnx / devkitPro",
         "ISC License (libnx); mixed (devkitPro)",
+        "licenses/libnx-isc.txt",
         "libnx and devkitPro toolchains\n"
         "Copyright devkitPro contributors and Nintendo Switch homebrew authors.\n\n"
-        "libnx is distributed under the ISC License (see docs/licenses/libnx-isc.txt in the FirefoNX "
-        "repository). Other devkitPro tooling may be under GPLv3 or other licenses as stated in each package.",
+        "The text below is the libnx license. Other devkitPro packages may use different licenses.",
     },
     {
         "Borealis",
         "Apache License 2.0",
+        "licenses/borealis-apache-2.0.txt",
         "Borealis UI library\n"
-        "Copyright Natinusala, xfangfang, and Borealis contributors.\n\n"
-        "Licensed under the Apache License, Version 2.0. You may obtain a copy of the License at\n"
-        "http://www.apache.org/licenses/LICENSE-2.0\n\n"
-        "Unless required by applicable law or agreed to in writing, software distributed under the License is "
-        "distributed on an \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.",
+        "Copyright Natinusala, xfangfang, and Borealis contributors.",
     },
     {
         "Mesa 3D",
         "MIT and other permissive licenses",
+        "licenses/mesa-mit.txt",
         "The Mesa 3D Graphics Library\n"
-        "Copyright Mesa contributors.\n\n"
-        "Mesa components are under MIT, BSD, and other licenses as noted in Mesa source distributions.",
+        "Copyright Mesa contributors.",
     },
     {
         "FreeType",
         "FreeType License (FTL) / GPLv2",
+        "licenses/freetype-ftl.txt",
         "FreeType\n"
-        "Copyright David Turner, Robert Wilhelm, and Werner Lemberg.\n\n"
-        "Distributed under the FreeType Project LICENSE (FTL) or GPLv2, at your option, as described in the FreeType "
-        "distribution.",
+        "Copyright David Turner, Robert Wilhelm, and Werner Lemberg.",
     },
     {
         "libjpeg-turbo",
         "BSD-style license",
+        "licenses/libjpeg-turbo-bsd.txt",
         "libjpeg-turbo\n"
-        "Copyright libjpeg-turbo contributors.\n\n"
-        "See the libjpeg-turbo LICENSE.md in its source distribution.",
+        "Copyright libjpeg-turbo contributors.",
     },
     {
         "zlib",
         "zlib License",
+        "licenses/zlib.txt",
         "zlib compression library\n"
-        "Copyright Jean-loup Gailly and Mark Adler.\n\n"
-        "This software is provided 'as-is', without any express or implied warranty.",
+        "Copyright Jean-loup Gailly and Mark Adler.",
     },
     {
         "GLFW",
         "zlib/libpng license",
+        "licenses/glfw-zlib-libpng.txt",
         "GLFW\n"
-        "Copyright GLFW contributors.\n\n"
-        "Licensed under the zlib/libpng license. See GLFW's LICENSE.md.",
+        "Copyright GLFW contributors.",
     },
     {
         "Yoga Layout",
         "MIT License",
+        "licenses/yoga-mit.txt",
         "Yoga Layout\n"
-        "Copyright Meta Platforms, Inc. and affiliates.\n\n"
-        "Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated "
-        "documentation files, to deal in the Software without restriction, subject to the conditions in the MIT "
-        "License.",
+        "Copyright Meta Platforms, Inc. and affiliates.",
     },
     {
         "NanoVG",
         "zlib License",
+        "licenses/nanovg-zlib.txt",
         "NanoVG\n"
-        "Copyright Mikko Mononen.\n\n"
-        "Licensed under the zlib license.",
+        "Copyright Mikko Mononen.",
     },
     {
         "{fmt}",
         "MIT License",
+        "licenses/fmt-mit.txt",
         "fmt — A modern formatting library\n"
-        "Copyright Victor Zverovich and contributors.\n\n"
-        "Distributed under the MIT License.",
+        "Copyright Victor Zverovich and contributors.",
     },
     {
         "libromfs",
         "MIT License",
+        "licenses/libromfs-mit.txt",
         "libromfs\n"
-        "Copyright libromfs contributors.\n\n"
-        "Distributed under the MIT License.",
+        "Copyright libromfs contributors.",
     },
     {
         "tweeny",
         "MIT License",
+        "licenses/tweeny-mit.txt",
         "tweeny — C++ tweening library\n"
-        "Copyright Moosetacular.\n\n"
-        "Distributed under the MIT License.",
+        "Copyright Moosetacular and contributors.",
     },
     {
         "Material Icons",
         "Apache License 2.0",
+        "licenses/material-icons-apache-2.0.txt",
         "Material Icons font (Borealis resources)\n"
-        "Copyright Google LLC.\n\n"
-        "Licensed under the Apache License, Version 2.0.",
+        "Copyright Google LLC.",
     },
 };
+
+static std::string loadEmbeddedLicense(const LicenseEntry &entry)
+{
+	std::string path = std::string(BRLS_RESOURCES) + entry.resourcePath;
+	std::string text = brls::loadFileContents(path);
+	if (text.empty())
+		return "Could not load license file:\n" + path;
+
+	while (!text.empty() && (text.back() == '\n' || text.back() == '\r'))
+		text.pop_back();
+
+	if (entry.preamble && entry.preamble[0])
+		return std::string(entry.preamble) + "\n\n" + text;
+	return text;
+}
 
 static NVGcolor themeColor(const char *key)
 {
@@ -303,9 +307,12 @@ brls::View *gx_borealis_make_about_tab()
 		cell->setDetailText(entry.detail);
 		std::string licenseTitle = entry.component;
 		std::string licenseDetail = entry.detail;
-		std::string licenseBody = entry.body;
-		cell->registerClickAction([licenseTitle, licenseDetail, licenseBody](brls::View *) {
-			openLicenseDetail(licenseTitle, licenseDetail, licenseBody);
+		std::string resourcePath = entry.resourcePath;
+		std::string preamble = entry.preamble ? entry.preamble : "";
+		cell->registerClickAction([licenseTitle, licenseDetail, resourcePath, preamble](brls::View *) {
+			LicenseEntry e{licenseTitle.c_str(), licenseDetail.c_str(), resourcePath.c_str(),
+			               preamble.empty() ? nullptr : preamble.c_str()};
+			openLicenseDetail(licenseTitle, licenseDetail, loadEmbeddedLicense(e));
 			return true;
 		});
 		box->addView(cell);

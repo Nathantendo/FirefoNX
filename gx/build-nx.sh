@@ -348,6 +348,17 @@ if [ "$GX_USE_BOREALIS" = 1 ]; then
 	if [ -d "$SRC/launcher/borealis_resources" ]; then
 		rsync -a "$SRC/launcher/borealis_resources/" "$ROMFS/"
 	fi
+	LICENSE_SRC="$SRC/../docs/licenses"
+	if [ -d "$LICENSE_SRC" ]; then
+		mkdir -p "$ROMFS/licenses"
+		for f in "$LICENSE_SRC"/*.txt "$LICENSE_SRC"/*.md; do
+			[ -f "$f" ] || continue
+			case "$(basename "$f")" in
+			README.md) continue ;;
+			esac
+			cp -f "$f" "$ROMFS/licenses/"
+		done
+	fi
 	NRO_EXTRA="--romfsdir=$ROMFS"
 	GX_LINK_EXTRA="-L$BRLS_LIB -L$BOREALIS_BUILD/borealis/lib/extern/fmt \
 		-L$BOREALIS_BUILD/borealis/lib/extern/tweeny \
