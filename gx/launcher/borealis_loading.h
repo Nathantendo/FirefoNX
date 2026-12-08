@@ -8,6 +8,9 @@
 extern "C" {
 #endif
 
+/* Apply launcher theme from settings (and system theme when set to Follow System). */
+void gx_borealis_apply_launcher_theme(void);
+
 /* Launcher: show splash and run frames before envSetNextLoad. */
 void gx_borealis_launch_loading_show(void);
 void gx_borealis_launch_loading_pump(int frames);

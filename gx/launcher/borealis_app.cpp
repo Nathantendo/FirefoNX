@@ -531,6 +531,21 @@ brls::View* makeSettingsTab()
     };
 
     addBool("Check for updates on start", &s->check_updates);
+
+    std::vector<std::string> themeModes = { "Follow System", "Light", "Dark" };
+    int themeSelection                  = s->theme_mode;
+    if (themeSelection < GX_THEME_FOLLOW_SYSTEM || themeSelection > GX_THEME_DARK)
+        themeSelection = GX_THEME_FOLLOW_SYSTEM;
+    auto* themeCell = new brls::SelectorCell();
+    themeCell->init("Change theme mode", themeModes, themeSelection, [s](int selected) {
+        if (selected < GX_THEME_FOLLOW_SYSTEM || selected > GX_THEME_DARK)
+            selected = GX_THEME_FOLLOW_SYSTEM;
+        s->theme_mode = selected;
+        gx_launcher_save_settings();
+        gx_borealis_apply_launcher_theme();
+    });
+    box->addView(themeCell);
+
     addBool("Diagnostics (-p)", &s->diagnostics);
     addBool("Async disk reads", &s->async_disk);
     addBool("Thread priorities", &s->priorities);
@@ -591,7 +606,7 @@ extern "C" int launcher_main(int argc, char** argv)
     if (!brls::Application::init())
         return 1;
 
-    brls::Application::getPlatform()->setThemeVariant(brls::ThemeVariant::DARK);
+    gx_borealis_apply_launcher_theme();
     brls::Application::createWindow(GX_BRAND_NAME);
     brls::Application::setGlobalQuit(true);
 

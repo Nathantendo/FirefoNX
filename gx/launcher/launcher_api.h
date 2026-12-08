@@ -8,6 +8,10 @@
 #include <stddef.h>
 #include "../keys.h"
 
+#define GX_THEME_FOLLOW_SYSTEM 0
+#define GX_THEME_LIGHT 1
+#define GX_THEME_DARK 2
+
 struct gx_launcher_settings {
 	int diagnostics;
 	int async_disk;
@@ -17,12 +21,15 @@ struct gx_launcher_settings {
 	int hires;
 	int multiprocess;
 	int profile_mb;
+	int theme_mode;
 };
 
 struct gx_launcher_settings *gx_launcher_settings(void);
 
 void gx_launcher_load_settings(void);
 void gx_launcher_save_settings(void);
+/* 1 if the launcher should use the dark Borealis theme, 0 for light. */
+int gx_launcher_use_dark_theme(void);
 
 /* One-time cleanup (stale launch.txt, old artifacts). */
 int gx_launcher_preflight(void);
