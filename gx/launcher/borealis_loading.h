@@ -46,6 +46,7 @@ namespace brls {
 class View;
 }
 brls::View* gx_borealis_make_home_header(void);
+void gx_borealis_configure_applet_frame_brand(brls::View* view);
 #endif
 
 #endif
