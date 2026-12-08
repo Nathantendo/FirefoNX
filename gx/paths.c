@@ -15,6 +15,8 @@
 
 static char self[FS_MAX_PATH], dir[FS_MAX_PATH];
 
+static char *buffer(void);
+
 /* The loader's first word, as sdmc:/... ; 0 if it is not a file of the card. */
 static int read_self(void)
 {
