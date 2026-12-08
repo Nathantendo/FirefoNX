@@ -127,8 +127,6 @@ for opt in $WITHOUT; do
 		rm -f "$LKL/lib/lkl.o" "$LINUX/.config"
 	fi
 done
-. "$SRC/lkl/patch-lkl-host.sh"
-patch_lkl_virtio "$LKL/lib/virtio.c"
 if [ ! -e "$LKL/lib/lkl.o" ]; then
 	make -C "$LKL" CROSS_COMPILE=$CROSS -j"$(nproc)" "$LKL/lib/lkl.o" >"$OUT/kernel.log" 2>&1 ||
 		{ tail -n 40 "$OUT/kernel.log"; exit 1; }
@@ -152,6 +150,7 @@ if [ ! -e "$OUT/lkl-nro.o" ] || [ "$LKL/lib/lkl.o" -nt "$OUT/lkl-nro.o" ]; then
 fi
 
 # LKL's headers, and the parts of its host library that are not POSIX.
+. "$SRC/lkl/patch-lkl-host.sh"
 rm -rf "$OUT/include"
 cp -r "$LKL/include" "$OUT/include"
 patch_lkl_icmp_header "$OUT/include/lkl/linux/icmp.h"
@@ -161,7 +160,10 @@ cp "$LKL"/lib/{iomem.c,iomem.h,jmp_buf.c,jmp_buf.h,utils.c,virtio.c,virtio.h,vir
 	"$OUT/lkl/"
 # The disk's requests on threads of their own rather than under the kernel's
 # processor (gx/lkl/virtio-defer.c says why): LKL's virtio_blk.c is replaced,
-# and what it needs is added to virtio.c.
+# and what it needs is added to virtio.c. Host warning fixes touch the copy,
+# not the cached kernel tree (gx/lkl/patch-lkl-host.sh).
+. "$SRC/lkl/patch-lkl-host.sh"
+patch_lkl_virtio "$OUT/lkl/virtio.c"
 cp "$SRC/lkl/virtio_blk.c" "$OUT/lkl/virtio_blk.c"
 cat "$SRC/lkl/virtio-defer.c" >>"$OUT/lkl/virtio.c"
 
