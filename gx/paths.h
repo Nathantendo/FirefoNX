@@ -27,5 +27,7 @@ void gx_log_boot_step(const char *phase);
 
 /* After firefox.ext4 is installed under GX_DEFAULT_DIR, point gx_app_dir() there. */
 void gx_paths_note_image_installed(void);
+/* firefox.ext4 next to gx_app_dir(), or under GX_DEFAULT_DIR when that is where it lives. */
+const char *gx_image_path(void);
 
 #endif

@@ -304,7 +304,8 @@ static void NX_NORETURN launcher_exit_after_handoff(void)
 	 * without touching Borealis again (prepare_browser_reload already tore
 	 * the UI down — a second Application::quit() aborts). */
 	update_exit();
-	exit(0);
+	/* Borealis was torn down manually; C++ atexit handlers must not run. */
+	_exit(0);
 }
 
 static int start_browser(const char *command_line)
