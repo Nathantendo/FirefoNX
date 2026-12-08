@@ -102,6 +102,7 @@ const char *gx_image_path(void)
 		return out;
 	snprintf(canonical, sizeof(canonical), "%s/" GX_IMAGE, GX_DEFAULT_DIR);
 	if (!access(canonical, F_OK)) {
+		snprintf(dir, sizeof(dir), "%s", GX_DEFAULT_DIR);
 		snprintf(out, FS_MAX_PATH + 64, "%s", canonical);
 		return out;
 	}
