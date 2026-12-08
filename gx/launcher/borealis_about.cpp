@@ -329,7 +329,7 @@ brls::View *gx_borealis_make_about_tab()
 	box->addView(makeAboutIntro());
 	box->addView(sectionHeader("Credits", nullptr, 4));
 	box->addView(makeCreditsPanel());
-	box->addView(sectionHeader("Open source licenses", "A · read full text   B · back"));
+	box->addView(sectionHeader("Open source licenses"));
 	box->addView(makeLicensesPanel());
 
 	auto *footer = bodyLabel(
