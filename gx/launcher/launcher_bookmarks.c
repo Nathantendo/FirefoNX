@@ -15,7 +15,13 @@ static int bookmark_count;
 
 static void clean_field(char *out, size_t room, const char *in)
 {
-	snprintf(out, room, "%s", in);
+	size_t n;
+
+	if (!room)
+		return;
+	n = strnlen(in, room - 1);
+	memcpy(out, in, n);
+	out[n] = 0;
 	for (char *p = out; *p; p++)
 		if (*p == '\t' || *p == '\n' || *p == '\r')
 			*p = ' ';

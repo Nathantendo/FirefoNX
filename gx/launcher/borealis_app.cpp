@@ -361,9 +361,7 @@ public:
                 snprintf(in, sizeof(in), "%s", s_editDraft.url);
             if (!gx_launcher_ask("Web address", "https://…", s_editDraft.url[0] ? in : "", in, sizeof(in)))
                 return true;
-            char url[600];
-            normalizeUrlInput(in, url, sizeof(url));
-            snprintf(s_editDraft.url, sizeof(s_editDraft.url), "%s", url);
+            normalizeUrlInput(in, s_editDraft.url, sizeof(s_editDraft.url));
             urlCell->setDetailText(s_editDraft.url);
             return true;
         });

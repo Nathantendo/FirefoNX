@@ -233,11 +233,14 @@ static void fetch_paths(char *install_dir, char *tmp_dir, char *part, char *stag
 	if (tmp_dir)
 		snprintf(tmp_dir, FS_MAX_PATH, "%s", tdir);
 	if (final)
-		snprintf(final, FS_MAX_PATH, "%s/" GX_IMAGE, idir);
+		snprintf(final, FS_MAX_PATH, "%.*s/" GX_IMAGE,
+			 (int)(FS_MAX_PATH - sizeof("/" GX_IMAGE)), idir);
 	if (staging)
-		snprintf(staging, FS_MAX_PATH, "%s/" GX_IMAGE, tdir);
+		snprintf(staging, FS_MAX_PATH, "%.*s/" GX_IMAGE,
+			 (int)(FS_MAX_PATH - sizeof("/" GX_IMAGE)), tdir);
 	if (part)
-		snprintf(part, FS_MAX_PATH, "%s/" GX_IMAGE ".part", tdir);
+		snprintf(part, FS_MAX_PATH, "%.*s/" GX_IMAGE ".part",
+			 (int)(FS_MAX_PATH - sizeof("/" GX_IMAGE ".part")), tdir);
 }
 
 static int ensure_dirs(const char *install_dir, const char *tmp_dir)
