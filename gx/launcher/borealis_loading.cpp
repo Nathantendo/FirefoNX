@@ -24,6 +24,7 @@ extern "C" {
 #include "../paths.h"
 #include "../version.h"
 #include "borealis_loading.h"
+#include "launcher_api.h"
 }
 
 namespace {
@@ -226,7 +227,8 @@ int ensureBorealisReady(bool boot)
     if (!brls::Application::init())
         return 0;
 
-    brls::Application::getPlatform()->setThemeVariant(brls::ThemeVariant::DARK);
+    gx_launcher_load_settings();
+    gx_borealis_apply_launcher_theme();
     gx_log_boot_step("borealis createWindow");
     brls::Application::createWindow(GX_BRAND_NAME);
     brls::Application::setGlobalQuit(false);
@@ -284,6 +286,15 @@ static void releaseBorealisDisplay()
 } // namespace
 
 extern "C" {
+
+void gx_borealis_apply_launcher_theme(void)
+{
+    if (!brls::Application::getPlatform())
+        return;
+    brls::ThemeVariant variant = gx_launcher_use_dark_theme() ? brls::ThemeVariant::DARK
+                                                              : brls::ThemeVariant::LIGHT;
+    brls::Application::getPlatform()->setThemeVariant(variant);
+}
 
 void gx_borealis_launch_loading_show(void)
 {

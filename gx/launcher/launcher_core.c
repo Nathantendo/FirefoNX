@@ -16,7 +16,30 @@
 #include "borealis_loading.h"
 #endif
 
-static struct gx_launcher_settings settings = { 0, 1, 1, { 0 }, 1, 0, 0, 0 };
+static struct gx_launcher_settings settings = { 0, 1, 1, { 0 }, 1, 0, 0, 0, 0 };
+
+static int launcher_system_is_dark(void)
+{
+	ColorSetId theme = ColorSetId_Light;
+
+	if (R_SUCCEEDED(setsysInitialize())) {
+		setsysGetColorSetId(&theme);
+		setsysExit();
+	}
+	return theme == ColorSetId_Dark;
+}
+
+int gx_launcher_use_dark_theme(void)
+{
+	switch (settings.theme_mode) {
+	case GX_THEME_LIGHT:
+		return 0;
+	case GX_THEME_DARK:
+		return 1;
+	default:
+		return launcher_system_is_dark();
+	}
+}
 
 struct gx_launcher_settings *gx_launcher_settings(void)
 {
@@ -51,6 +74,12 @@ void gx_launcher_load_settings(void)
 			settings.multiprocess = !!atoi(v);
 		else if (!strcmp(line, "profile_mb"))
 			settings.profile_mb = atoi(v);
+		else if (!strcmp(line, "theme_mode")) {
+			int mode = atoi(v);
+
+			if (mode >= GX_THEME_FOLLOW_SYSTEM && mode <= GX_THEME_DARK)
+				settings.theme_mode = mode;
+		}
 		else if (!strncmp(line, "key_", 4))
 			for (int i = 0; i < GX_INPUTS; i++)
 				if (!strcmp(line + 4, gx_inputs[i].setting))
@@ -58,6 +87,8 @@ void gx_launcher_load_settings(void)
 	}
 	if (f)
 		fclose(f);
+	if (settings.theme_mode < GX_THEME_FOLLOW_SYSTEM || settings.theme_mode > GX_THEME_DARK)
+		settings.theme_mode = GX_THEME_FOLLOW_SYSTEM;
 }
 
 void gx_launcher_save_settings(void)
@@ -66,9 +97,10 @@ void gx_launcher_save_settings(void)
 
 	if (!f)
 		return;
-	fprintf(f, "diagnostics=%d\nasync_disk=%d\npriorities=%d\ncheck_updates=%d\nhires=%d\nmultiprocess=%d\n",
+	fprintf(f,
+		"diagnostics=%d\nasync_disk=%d\npriorities=%d\ncheck_updates=%d\nhires=%d\nmultiprocess=%d\ntheme_mode=%d\n",
 		settings.diagnostics, settings.async_disk, settings.priorities, settings.check_updates,
-		settings.hires, settings.multiprocess);
+		settings.hires, settings.multiprocess, settings.theme_mode);
 	fprintf(f, "profile_mb=%d\n", settings.profile_mb);
 	for (int i = 0; i < GX_INPUTS; i++)
 		fprintf(f, "key_%s=%d\n", gx_inputs[i].setting, settings.keys[i]);
