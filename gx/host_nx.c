@@ -8009,19 +8009,19 @@ static void game_bindings_parse(const char *list)
 
 static int game_page_scroll_dir(int binding, int *dx, int *dy)
 {
-	if (binding == GX_PAGE_UP) {
+	if (binding == GX_KEY_PAGE_UP) {
 		*dy = -1;
 		return 1;
 	}
-	if (binding == GX_PAGE_DOWN) {
+	if (binding == GX_KEY_PAGE_DOWN) {
 		*dy = 1;
 		return 1;
 	}
-	if (binding == GX_PAGE_LEFT) {
+	if (binding == GX_KEY_PAGE_LEFT) {
 		*dx = -1;
 		return 1;
 	}
-	if (binding == GX_PAGE_RIGHT) {
+	if (binding == GX_KEY_PAGE_RIGHT) {
 		*dx = 1;
 		return 1;
 	}
@@ -8097,12 +8097,12 @@ static void game_key(int key, int down)
 	} else if (key == GX_NAV_BACK) {
 		if (down)
 			push(CDP_BACK, 0, 0);
-	} else if (key == GX_PAGE_UP || key == GX_PAGE_DOWN) {
+	} else if (key == GX_KEY_PAGE_UP || key == GX_KEY_PAGE_DOWN) {
 		if (down && firefox_page_nav_active())
-			push(CDP_SCROLL, 0, key == GX_PAGE_UP ? -240 : 240);
-	} else if (key == GX_PAGE_LEFT || key == GX_PAGE_RIGHT) {
+			push(CDP_SCROLL, 0, key == GX_KEY_PAGE_UP ? -240 : 240);
+	} else if (key == GX_KEY_PAGE_LEFT || key == GX_KEY_PAGE_RIGHT) {
 		if (down && firefox_page_nav_active())
-			push(CDP_SCROLL, key == GX_PAGE_LEFT ? -240 : 240, 0);
+			push(CDP_SCROLL, key == GX_KEY_PAGE_LEFT ? -240 : 240, 0);
 	} else if (key >= 0x110) {
 		push(CDP_BUTTON, key, down);
 	} else {
@@ -9294,7 +9294,8 @@ static int input_script(struct cdp_input *in)
 	} else if (!strncmp(action, "text ", 5) && queue_count < QUEUED) {
 		push(CDP_TEXT, 0, 0);
 		snprintf(queued[(queue_head + queue_count - 1) % QUEUED].text,
-			 sizeof(queued[0].text), "%s", action + 5);
+			 sizeof(queued[0].text), "%.*s",
+			 (int)(sizeof(queued[0].text) - 1), action + 5);
 	}
 	if (!queue_count)
 		return 0;
@@ -9488,10 +9489,15 @@ static void read_commands(void)
 			char extra[512];
 
 			if (fgets(extra, sizeof(extra), f)) {
+				size_t elen, clen;
+
 				extra[strcspn(extra, "\r\n")] = 0;
-				if (extra[0] && strlen(extra) + strlen(commands[0]) + 2 < sizeof(line)) {
-					snprintf(line, sizeof(line), "%s %s", extra, commands[0]);
-					strcpy(commands[0], line);
+				elen = strlen(extra);
+				clen = strlen(commands[0]);
+				if (extra[0] && elen + 1 + clen < sizeof(commands[0])) {
+					memmove(commands[0] + elen + 1, commands[0], clen + 1);
+					memcpy(commands[0], extra, elen);
+					commands[0][elen] = ' ';
 				}
 			}
 			fclose(f);

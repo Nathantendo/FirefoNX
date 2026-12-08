@@ -15,10 +15,10 @@
 #define GX_CTRL_C 0x160
 #define GX_CTRL_R 0x161
 #define GX_NAV_BACK 0x162
-#define GX_PAGE_UP 0x163
-#define GX_PAGE_DOWN 0x164
-#define GX_PAGE_LEFT 0x165
-#define GX_PAGE_RIGHT 0x166
+#define GX_KEY_PAGE_UP 0x163
+#define GX_KEY_PAGE_DOWN 0x164
+#define GX_KEY_PAGE_LEFT 0x165
+#define GX_KEY_PAGE_RIGHT 0x166
 
 struct gx_key {
 	int code;
@@ -30,8 +30,8 @@ static const struct gx_key gx_keys[] = {
 	{ 0x110, "Left click" }, { 0x111, "Right click" }, { 0x112, "Middle click" },
 	{ GX_WHEEL_UP, "Wheel up" }, { GX_WHEEL_DOWN, "Wheel down" },
 	{ GX_CTRL_C, "Ctrl+C" }, { GX_CTRL_R, "Ctrl+R" }, { GX_NAV_BACK, "Back" },
-	{ GX_PAGE_UP, "Page up" }, { GX_PAGE_DOWN, "Page down" },
-	{ GX_PAGE_LEFT, "Page left" }, { GX_PAGE_RIGHT, "Page right" },
+	{ GX_KEY_PAGE_UP, "Page up" }, { GX_KEY_PAGE_DOWN, "Page down" },
+	{ GX_KEY_PAGE_LEFT, "Page left" }, { GX_KEY_PAGE_RIGHT, "Page right" },
 	{ 57, "Space" }, { 28, "Enter" }, { 1, "Escape" }, { 15, "Tab" }, { 14, "Backspace" },
 	{ 42, "Shift" }, { 29, "Ctrl" }, { 56, "Alt" },
 	{ 103, "Up" }, { 108, "Down" }, { 105, "Left" }, { 106, "Right" },
@@ -84,10 +84,10 @@ static const struct {
 	{ "R", "r", GX_WHEEL_DOWN },
 	{ "ZL", "zl", 0x110 },               /* left click */
 	{ "ZR", "zr", 0x111 },               /* right click */
-	{ "D-pad up", "up", GX_PAGE_UP },
-	{ "D-pad down", "down", GX_PAGE_DOWN },
-	{ "D-pad left", "left", GX_PAGE_LEFT },
-	{ "D-pad right", "right", GX_PAGE_RIGHT },
+	{ "D-pad up", "up", GX_KEY_PAGE_UP },
+	{ "D-pad down", "down", GX_KEY_PAGE_DOWN },
+	{ "D-pad left", "left", GX_KEY_PAGE_LEFT },
+	{ "D-pad right", "right", GX_KEY_PAGE_RIGHT },
 	{ "-", "minus", 1 },                 /* Escape */
 	{ "L3", "l3", 0 },
 	{ "R3", "r3", 0 },

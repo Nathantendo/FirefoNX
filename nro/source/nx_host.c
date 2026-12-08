@@ -27,13 +27,6 @@
  * sem ele, uma thread monopolizava o unico core (starvation → boot trava).
  * Espalhar por 3 cores permite paralelismo real. Round-robin atomico.
  */
-static int nx_next_core;
-
-static int nx_pick_core(void)
-{
-	return __atomic_fetch_add(&nx_next_core, 1, __ATOMIC_RELAXED) % 3;
-}
-
 /* ---------- oplog: ring buffer de operacoes despejado no SD a cada 1s ----------
  * ponytail: instrumentacao de debug do boot; remover quando o kernel subir */
 
@@ -41,7 +34,6 @@ static int nx_pick_core(void)
 
 static unsigned long long oplog_ctr;
 static Mutex oplog_mutex;
-static FILE *oplog_file;
 
 /* v13: oplog DESLIGADO. Testa a hipotese pura de starvation de core — se bootar
  * so com a distribuicao de cores (sem I/O de debug), e a correcao definitiva. */
@@ -336,8 +328,8 @@ static int nx_thread_join(lkl_thread_t tid)
 		return -1;
 	nx_thread_del(t);
 	threadClose(t);
-	free(t);
 	oplog("thread_join<", t);
+	free(t);
 	return 0;
 }
 
