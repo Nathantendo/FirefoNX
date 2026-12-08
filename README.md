@@ -14,7 +14,7 @@ Forked from <a href="https://github.com/shodowlo/firefox-ounce">Firefox Ounce</a
 
 Download `firefox-nx.nro` from the [Releases Page](https://github.com/Nathantendo/FirefoNX/releases), or Build a copy on your own device (see [Building](#building)) and install it with **`firefox.ext4`** under `sdmc:/switch/firefox-nx/`. The system image comes from [Nathantendo/firefox_ext4](https://github.com/Nathantendo/firefox_ext4/releases) or can be downloaded from the Github Actions runs. Additonally, you can download it with the in-app fetcher.
 
-Start it from the hbmenu with a title that grants enough memory when possible for a better experience, a forwarder NSP is recommended if you're on emummc.
+Start it from the hbmenu with a title that grants enough memory when possible for a better experience, a forwarder NSP is recommended if you're on emuMMC.
 ## Features
 
 Firefox with tabs, HTTPS, add-ons, and profiles stored in **`profile.ext4`**. The launcher UI uses borealis. 
@@ -32,7 +32,7 @@ The outputted `.nro` file will be at: **`gx/dist-nx/switch/firefox-nx/firefox-nx
 
 ## License
 
-Components in this tree use several licenses (GPL-2.0, MPL-2.0, and others). Full third-party texts live in [`docs/licenses/`](docs/licenses/README.md). See the in-app **About** tab and `third_party/` for vendored sources.
+Components in this tree use several licenses (GPL-2.0, MPL-2.0, and others). Full third-party texts live in [docs/licenses/](docs/licenses/README.md). Additionally licenses can be found in the About page of the homebrew nro.
 
 Firefox is a trademark of the Mozilla Foundation. FirefoNX is not affiliated with Mozilla or Nintendo.
 
