@@ -58,11 +58,11 @@ static const LicenseEntry kLicenses[] = {
     },
     {
         "libnx / devkitPro",
-        "Nintendo Switch homebrew SDK",
+        "ISC License (libnx); mixed (devkitPro)",
         "libnx and devkitPro toolchains\n"
         "Copyright devkitPro contributors and Nintendo Switch homebrew authors.\n\n"
-        "libnx is distributed under its license terms in the devkitPro distribution. Tooling components may be under "
-        "GPLv3 or other licenses as stated in their respective packages.",
+        "libnx is distributed under the ISC License (see third_party_licenses/libnx-isc.txt in the FirefoNX "
+        "repository). Other devkitPro tooling may be under GPLv3 or other licenses as stated in each package.",
     },
     {
         "Borealis",
