@@ -15,6 +15,11 @@ Forked from <a href="https://github.com/shodowlo/firefox-ounce">Firefox Ounce</a
 > This project is **VERY** experimental and not everything is fully working yet.
 > Once the project reaches a point to where everything is working, only then will a stable release be published.
 
+## Screenshot Gallery
+<p align="center">
+    <img src="https://github.com/Nathantendo/FirefoNX/blob/main/assets/Homescreen.jpg" alt="FirefoNX screenshot">
+</p>
+
 ## Installation
 
 Download `firefox-nx.nro` from the latest CI run on the [Releases Page](https://github.com/Nathantendo/FirefoNX/releases), or Build a copy on your own device (see [Building](#building)) and install it with **`firefox.ext4`** under `sdmc:/switch/firefox-nx/`. The system image comes from [Nathantendo/firefox_ext4](https://github.com/Nathantendo/firefox_ext4/releases) or can be downloaded from the Github Actions runs. Additonally, you can download it with the in-app fetcher.
