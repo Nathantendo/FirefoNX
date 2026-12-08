@@ -471,20 +471,20 @@ brls::View* makeBookmarksTab()
     scroll->setContentView(box);
 
     auto* intro = new brls::Label();
-    intro->setText("A opens the highlighted bookmark. Y edits it. Saved to sites.ini on the SD card.");
+    intro->setText("A opens · Y edits · Saved to sites.ini on the SD card.");
     intro->setFontSize(16);
     intro->setSingleLine(false);
     intro->setMarginBottom(12);
     box->addView(intro);
 
-    addActionRow(box, "Add bookmark", "Create a new entry", [] { openBookmarkEditor(-1); });
+    addActionRow(box, "Add bookmark", "New site", [] { openBookmarkEditor(-1); });
 
     s_focusedBookmark = -1;
     const int count   = gx_bookmark_count();
     if (count == 0)
     {
         auto* empty = new brls::Label();
-        empty->setText("No bookmarks yet. Add sites you visit often and open them in one tap.");
+        empty->setText("No bookmarks yet. Add one with the button above.");
         empty->setFontSize(18);
         empty->setSingleLine(false);
         empty->setMarginTop(16);
