@@ -9,6 +9,11 @@
 <br>
 Forked from <a href="https://github.com/shodowlo/firefox-ounce">Firefox Ounce</a>, but patched to run on the original switch.
 <br>
+<h2></h2>
+
+> Notice:
+> This project is **VERY** experimental and not everything is fully working yet.
+> Once the project reaches a point to where everything is working, only then will a stable release be published.
 
 ## Installation
 
