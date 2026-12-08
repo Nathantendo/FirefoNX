@@ -267,36 +267,33 @@ brls::View *gx_borealis_make_about_tab()
 
 	box->addView(gx_borealis_make_home_header());
 
-	auto *tagline = bodyLabel(
-	    "Firefox on Nintendo Switch — Linux as a library, Debian Firefox ESR, and a Wayland compositor on the "
-	    "console GPU.",
-	    17);
+	auto *tagline = bodyLabel("Firefox for Nintendo Switch — Debian ESR on Linux (LKL) with a Wayland compositor.",
+	                          17);
 	tagline->setMarginTop(4);
 	tagline->setMarginBottom(16);
 	noFocusOrHighlight(tagline);
 	box->addView(tagline);
 
-	box->addView(sectionHeader("Credits", "People and projects behind FirefoNX"));
+	box->addView(sectionHeader("Credits", "Contributors and upstream projects"));
 	auto *creditsCard = surfaceCard();
-	addCreditLine(creditsCard, "Nathantendo & shodowlo", "FirefoNX host, launcher, and integration");
-	addCreditLine(creditsCard, "mnnobre", "lkl-switch — Linux inside an NRO");
+	addCreditLine(creditsCard, "Nathantendo & shodowlo", "Host, launcher, and integration");
+	addCreditLine(creditsCard, "mnnobre", "lkl-switch");
 	addCreditLine(creditsCard, "Mozilla", "Firefox ESR");
 	addCreditLine(creditsCard, "Communities", "LKL, libnx, devkitPro, Mesa, Debian, nx-hbloader");
-	addCreditLine(creditsCard, "ouncebrew", "kaiHEN, ounce-devkit, libounce & OunceVK (Switch 2)");
+	addCreditLine(creditsCard, "ouncebrew", "Switch 2 tooling (kaiHEN, OunceVK, and related)");
 	box->addView(creditsCard);
 
 	auto *thanksCard = surfaceCard();
 	thanksCard->setPadding(20);
-	box->addView(sectionHeader("Thank you — Borealis team", nullptr));
+	box->addView(sectionHeader("Thank you — Borealis", "Switch-style UI toolkit"));
 	thanksCard->addView(bodyLabel(
-	    "Heartfelt thanks to Natinusala, xfangfang, and everyone who builds and maintains Borealis — the "
-	    "open-source, Switch-style UI toolkit this home library is built on. Your work is what makes FirefoNX "
-	    "feel at home on the console.",
+	    "Thanks to Natinusala, xfangfang, and the Borealis contributors for the open-source UI this launcher "
+	    "is built on.",
 	    17));
 	box->addView(thanksCard);
 
-	box->addView(sectionHeader("Open source licenses", "Press A to read a component's notice"));
-	auto *hint = bodyLabel("B goes back from a license screen.", 14);
+	box->addView(sectionHeader("Open source licenses", "A to read full text"));
+	auto *hint = bodyLabel("B to go back.", 14);
 	hint->setTextColor(themeColor("brls/list/listItem_value_color"));
 	hint->setMarginBottom(6);
 	noFocusOrHighlight(hint);
@@ -320,8 +317,8 @@ brls::View *gx_borealis_make_about_tab()
 	}
 
 	auto *footer = bodyLabel(
-	    "FirefoNX is not affiliated with Mozilla, Debian, or Nintendo. Firefox® and the Firefox logo are "
-	    "trademarks of the Mozilla Foundation.",
+	    "Not affiliated with Mozilla, Debian, or Nintendo. Firefox® and the Firefox logo are trademarks of "
+	    "the Mozilla Foundation.",
 	    14);
 	footer->setMarginTop(20);
 	footer->setTextColor(themeColor("brls/list/listItem_value_color"));
