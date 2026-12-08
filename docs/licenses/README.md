@@ -2,7 +2,7 @@
 
 Full or upstream license texts for open-source components named in the in-app **About** tab (`gx/launcher/borealis_about.cpp`) and for additional libraries vendored under `third_party/borealis/`.
 
-FirefoNX host code is under [GPL-2.0](../LICENSE). This directory satisfies redistribution notice requirements for linked and bundled dependencies where copies are kept here.
+FirefoNX host code is under [GPL-2.0](../../LICENSE). This directory satisfies redistribution notice requirements for linked and bundled dependencies where copies are kept here.
 
 ## About tab components
 
