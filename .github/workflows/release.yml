@@ -33,16 +33,27 @@ jobs:
           path: /work/linux
           key: lkl-${{ env.LINUX_REF }}-${{ hashFiles('gx/lkl/**', 'scripts/ci-clone-linux.sh') }}
 
-      - name: Install native toolchain (LKL host tools)
+      - name: Install build dependencies (host, cross, arm64 image)
         run: |
+          dpkg --add-architecture arm64
           apt-get update
           apt-get install -y --no-install-recommends \
             ca-certificates git \
             build-essential libc6-dev \
             gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu \
             libc6-dev-arm64-cross \
-            flex bison bc libelf-dev python3 perl file rsync
+            flex bison bc libelf-dev python3 perl file rsync \
+            qemu-user-static e2fsprogs \
+            firefox-esr:arm64 libnss3:arm64 \
+            libegl-dev libgles-dev \
+            libegl1:arm64 libgles2:arm64 libegl-mesa0:arm64 libgl1-mesa-dri:arm64 \
+            libegl-dev:arm64 libgles-dev:arm64 \
+            libxkbcommon-tools xkb-data \
+            fonts-dejavu-core fonts-droid-fallback fonts-noto-color-emoji \
+            glib2.0-bin \
+            libavcodec-dev:arm64 libavutil-dev:arm64
           command -v aarch64-linux-gnu-gcc
+          test -x /usr/lib/aarch64-linux-gnu/ld-linux-aarch64.so.1
           echo '#include <stdio.h>' | gcc -E - >/dev/null
           echo '#include <stdio.h>' | aarch64-linux-gnu-gcc -E - >/dev/null
 
@@ -53,21 +64,6 @@ jobs:
         env:
           LINUX: /work/linux
         run: bash gx/build-lkl.sh
-
-      - name: Install arm64 / Firefox image dependencies
-        run: |
-          dpkg --add-architecture arm64
-          apt-get update
-          apt-get install -y --no-install-recommends \
-            qemu-user-static e2fsprogs \
-            firefox-esr:arm64 libnss3:arm64 \
-            libegl-dev libgles-dev \
-            libegl1:arm64 libgles2:arm64 libegl-mesa0:arm64 libgl1-mesa-dri:arm64 \
-            libegl-dev:arm64 libgles-dev:arm64 \
-            libxkbcommon-tools xkb-data \
-            fonts-dejavu-core fonts-droid-fallback fonts-noto-color-emoji \
-            glib2.0-bin \
-            libavcodec-dev:arm64 libavutil-dev:arm64
 
       - name: Build gx PC sysroot
         env:
