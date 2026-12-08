@@ -14,7 +14,8 @@ Forked from <a href="https://github.com/shodowlo/firefox-ounce">Firefox Ounce</a
 
 Download `firefox-nx.nro` from the [Releases Page](https://github.com/Nathantendo/FirefoNX/releases), or Build a copy on your own device (see [Building](#building)) and install it with **`firefox.ext4`** under `sdmc:/switch/firefox-nx/`. The system image comes from [Nathantendo/firefox_ext4](https://github.com/Nathantendo/firefox_ext4/releases) or can be downloaded from the Github Actions runs. Additonally, you can download it with the in-app fetcher.
 
-Start it from the hbmenu with a title that grants enough memory when possible for a better experience, a forwarder NSP is recommended if you're on emuMMC.
+Start it from the hbmenu with a title that grants enough memory when possible for a better experience, a forwarder NSP is recommended if you're on emuMMC. Launching the app through applet mode will likely be unusable.
+
 ## Features
 
 Firefox with tabs, HTTPS, add-ons, and profiles stored in **`profile.ext4`**. The launcher UI uses borealis. 
