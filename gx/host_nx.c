@@ -2906,13 +2906,11 @@ static void heap_take_from_shared(size_t more)
 	shared_budget -= more;
 }
 
-#ifdef __SWITCH2__
 /* The heap as malloc() has it, cleared as it grows. newlib's calloc() takes
- * what comes fresh from sbrk for zeros and does not clear it; but started
- * again from the Homebrew loader (Quit, then Firefox again), the heap is the
- * one the last run left, never given back to the kernel, with all its data:
- * structures meant to start at zero did not, and the next start crashed
- * now and then, early (-Wl,--wrap=_sbrk_r). */
+ * what comes fresh from sbrk for zeros and does not clear it; but envSetNextLoad
+ * reloads this NRO with the heap the last run left, never given back to the
+ * kernel, with all its data: structures meant to start at zero did not, and
+ * the next start crashed early (-Wl,--wrap=_sbrk_r). */
 void *__real__sbrk_r(struct _reent *r, ptrdiff_t incr);
 
 void *__wrap__sbrk_r(struct _reent *r, ptrdiff_t incr)
@@ -2923,7 +2921,6 @@ void *__wrap__sbrk_r(struct _reent *r, ptrdiff_t incr)
 		memset(p, 0, incr);
 	return p;
 }
-#endif
 
 void __libnx_initheap(void)
 {
@@ -9911,9 +9908,9 @@ static void run(void *arg)
 	if (!ret)
 		net_id = net_add();
 	if (!ret && root_image_name) {
-		char path[512];
+		const char *path = !strcmp(root_image_name, GX_IMAGE) ? gx_image_path() :
+				   gx_app_path(root_image_name);
 
-		snprintf(path, sizeof(path), "%s/%s", gx_app_dir(), root_image_name);
 		root_image.file = fopen(path, "rb");
 		if (root_image.file) {
 			FsFileSystem *sd = fsdevGetDeviceFileSystem("sdmc");

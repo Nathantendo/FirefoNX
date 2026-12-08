@@ -200,7 +200,7 @@ else
 	GL_NM="$GLLIBS/lib/libEGL.a $GLLIBS/lib/libGLESv2.a"
 	# libnx's give-ups say so in the log first (host_nx.c,
 	# __wrap_diagAbortWithResult()).
-	NX_LINK="-lnx -Wl,--wrap=diagAbortWithResult"
+	NX_LINK="-lnx -Wl,--wrap=diagAbortWithResult -Wl,--wrap=_sbrk_r"
 	ARENA="(256UL<<30)"
 fi
 {

@@ -83,6 +83,27 @@ static void init(void)
 		if (!has_image(dir))
 			snprintf(dir, sizeof(dir), GX_DEFAULT_DIR);
 	}
+	/* In-app fetcher installs the image under GX_DEFAULT_DIR; launch when
+	 * the NRO lives elsewhere still needs settings, launch.txt, and the mount. */
+	if (!has_image(dir) && has_image(GX_DEFAULT_DIR))
+		snprintf(dir, sizeof(dir), "%s", GX_DEFAULT_DIR);
+}
+
+const char *gx_image_path(void)
+{
+	char *out = buffer();
+	char canonical[FS_MAX_PATH + 32];
+
+	init();
+	snprintf(out, FS_MAX_PATH + 64, "%s/%s", dir, GX_IMAGE);
+	if (!access(out, F_OK))
+		return out;
+	snprintf(canonical, sizeof(canonical), "%s/" GX_IMAGE, GX_DEFAULT_DIR);
+	if (!access(canonical, F_OK)) {
+		snprintf(out, FS_MAX_PATH + 64, "%s", canonical);
+		return out;
+	}
+	return out;
 }
 
 const char *gx_self(void)
