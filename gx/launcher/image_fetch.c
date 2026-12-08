@@ -15,10 +15,19 @@
 #include "image_fetch.h"
 
 static Mutex lock;
+static int lock_ready;
 static struct gx_image_fetch_status st;
 static Thread worker;
 static int worker_on, net_ready;
 static volatile int cancel_wanted;
+
+static void lock_init_once(void)
+{
+	if (!lock_ready) {
+		mutexInit(&lock);
+		lock_ready = 1;
+	}
+}
 
 static int net_up(void)
 {
@@ -34,6 +43,7 @@ static int net_up(void)
 
 void gx_image_fetch_status(struct gx_image_fetch_status *out)
 {
+	lock_init_once();
 	mutexLock(&lock);
 	*out = st;
 	mutexUnlock(&lock);
@@ -380,6 +390,7 @@ int gx_image_fetch_begin(void)
 {
 	char final[FS_MAX_PATH];
 
+	lock_init_once();
 	fetch_paths(NULL, NULL, NULL, NULL, final);
 	if (!access(final, F_OK))
 		return 0;
@@ -426,6 +437,7 @@ void gx_image_fetch_join(void)
 
 void gx_image_fetch_reset(void)
 {
+	lock_init_once();
 	join_worker();
 	mutexLock(&lock);
 	memset(&st, 0, sizeof(st));
@@ -436,6 +448,7 @@ void gx_image_fetch_shutdown(void)
 {
 	struct gx_image_fetch_status copy;
 
+	lock_init_once();
 	gx_image_fetch_status(&copy);
 	if (copy.state == GX_IMAGE_FETCH_RUNNING || copy.state == GX_IMAGE_FETCH_VERIFYING)
 		gx_image_fetch_cancel();

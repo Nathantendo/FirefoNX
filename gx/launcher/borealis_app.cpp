@@ -6,6 +6,7 @@
 #include <borealis/core/font.hpp>
 #include <borealis/core/i18n.hpp>
 #include <borealis/core/platform.hpp>
+#include <borealis/core/thread.hpp>
 #include <borealis/views/applet_frame.hpp>
 #include <borealis/views/cells/cell_bool.hpp>
 #include <borealis/views/cells/cell_detail.hpp>
@@ -43,15 +44,23 @@ bool s_missingPopupOffered = false;
 bool s_experimentalNoticeOffered = false;
 std::string s_deferredLaunchUrl;
 bool s_deferredLaunchQueued = false;
-brls::VoidEvent::Subscription s_deferredLaunchSub;
 
 void launchUrl(const char* url);
 static void openMissingImageDownloadDialog(const char* urlAfter);
 
+static void runOnNextMainLoop(std::function<void()> fn)
+{
+    brls::Threading::sync(std::move(fn));
+}
+
+static void pushActivityOnNextMainLoop(brls::Activity* activity, brls::TransitionAnimation animation)
+{
+    runOnNextMainLoop([activity, animation]() { brls::Application::pushActivity(activity, animation); });
+}
+
 static void runDeferredLaunch()
 {
     s_deferredLaunchQueued = false;
-    brls::Application::getRunLoopEvent()->unsubscribe(s_deferredLaunchSub);
 
     const std::string url = s_deferredLaunchUrl;
     s_deferredLaunchUrl.clear();
@@ -80,7 +89,7 @@ static void openExperimentalNoticeDialog()
     dialog->addButton("I understand", [] {
         gx_launcher_mark_warning_seen();
         s_experimentalNoticeOffered = true;
-        offerMissingImagePopupOnce();
+        runOnNextMainLoop([]() { offerMissingImagePopupOnce(); });
     });
     dialog->open();
 }
@@ -111,14 +120,16 @@ class ImageDownloadActivity : public brls::Activity
     brls::Label* bytesLabel = nullptr;
     brls::VoidEvent::Subscription tick;
     bool finished = false;
+    bool finishing = false;
     bool tickLive = false;
 
     void stopPolling()
     {
-        if (tickLive) {
-            brls::Application::getRunLoopEvent()->unsubscribe(tick);
-            tickLive = false;
-        }
+        if (!tickLive)
+            return;
+        tickLive = false;
+        const brls::VoidEvent::Subscription sub = tick;
+        runOnNextMainLoop([sub]() { brls::Application::getRunLoopEvent()->unsubscribe(sub); });
     }
 
     static void afterDownloadUiClosed(bool ok, const std::string& pending, const std::string& errMsg)
@@ -133,7 +144,7 @@ class ImageDownloadActivity : public brls::Activity
         }
     }
 
-    void finishFetch(bool ok, const char* err)
+    void finishFetchSynced(bool ok, std::string errMsg)
     {
         if (finished)
             return;
@@ -143,7 +154,6 @@ class ImageDownloadActivity : public brls::Activity
 
         std::string pending = s_pendingLaunchUrl;
         s_pendingLaunchUrl.clear();
-        std::string errMsg = (err && err[0]) ? err : "Download failed.";
 
         auto done = [ok, pending, errMsg]() { afterDownloadUiClosed(ok, pending, errMsg); };
         if (!brls::Application::popActivity(brls::TransitionAnimation::FADE, done) &&
@@ -151,9 +161,18 @@ class ImageDownloadActivity : public brls::Activity
             done();
     }
 
+    void finishFetch(bool ok, const char* err)
+    {
+        if (finished || finishing)
+            return;
+        finishing = true;
+        std::string errMsg = (err && err[0]) ? err : "Download failed.";
+        runOnNextMainLoop([this, ok, errMsg = std::move(errMsg)]() mutable { finishFetchSynced(ok, std::move(errMsg)); });
+    }
+
     void pollFetch()
     {
-        if (finished)
+        if (finished || finishing)
             return;
         struct gx_image_fetch_status fetchSt;
         gx_image_fetch_status(&fetchSt);
@@ -230,7 +249,10 @@ public:
         });
         int began = gx_image_fetch_begin();
         if (began < 0) {
-            brls::Application::notify("Download could not start.");
+            runOnNextMainLoop([]() {
+                brls::Application::notify("Download could not start.");
+                brls::Application::popActivity();
+            });
             return;
         }
         if (began == 0) {
@@ -259,7 +281,7 @@ static void openMissingImageDownloadDialog(const char* urlAfter)
         "shown in backticks on that release.");
     dialog->addButton("Not now", [] { s_pendingLaunchUrl.clear(); });
     dialog->addButton("Download", [] {
-        brls::Application::pushActivity(new ImageDownloadActivity(), brls::TransitionAnimation::FADE);
+        pushActivityOnNextMainLoop(new ImageDownloadActivity(), brls::TransitionAnimation::FADE);
     });
     dialog->open();
 }
@@ -278,7 +300,7 @@ void launchUrl(const char* url)
     if (s_deferredLaunchQueued)
         return;
     s_deferredLaunchQueued = true;
-    s_deferredLaunchSub      = brls::Application::getRunLoopEvent()->subscribe([]() { runDeferredLaunch(); });
+    runOnNextMainLoop([]() { runDeferredLaunch(); });
 }
 
 brls::AppletFrame* wrapApplet(const char* title, brls::View* body)
