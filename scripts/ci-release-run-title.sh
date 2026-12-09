@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Title shown in GitHub Actions run list (when run-name is empty) and on releases.
+# Actions run list title on push (whitespace run-name → commit subject). CI release notes "Build" line.
 set -eu
 
 if [ "${GITHUB_EVENT_NAME}" = workflow_dispatch ]; then
