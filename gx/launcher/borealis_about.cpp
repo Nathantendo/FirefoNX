@@ -7,6 +7,7 @@
 #include <borealis/views/applet_frame.hpp>
 #include <borealis/views/cells/cell_detail.hpp>
 #include <borealis/views/header.hpp>
+#include <functional>
 #include <string>
 
 extern "C" {
@@ -213,20 +214,25 @@ static brls::Box *groupedListCard()
 	return surfaceCard(4);
 }
 
-static brls::Box *makeAboutIntro()
+static void configureAppletFrameSection(brls::View *view, const char *sectionTitle)
 {
-	auto *card = surfaceCard();
-	auto *tagline = bodyLabel("Firefox for Nintendo Switch — Debian ESR on Linux (LKL) with a Wayland compositor.",
-	                          18);
-	auto *ver =
-	    bodyLabel((std::string("Version ") + GX_VERSION).c_str(), 15);
-	ver->setTextColor(themeColor("brls/list/listItem_value_color"));
-	ver->setMarginTop(10);
-	noFocusOrHighlight(tagline);
-	noFocusOrHighlight(ver);
-	card->addView(tagline);
-	card->addView(ver);
-	return card;
+	if (!view)
+		return;
+	brls::AppletFrameItem *item = view->getAppletFrameItem();
+	item->title = sectionTitle;
+	item->setIconFromRes("img/firefox_logo.png");
+}
+
+static void addActionRow(brls::Box *box, const char *title, const char *detail, std::function<void()> fn)
+{
+	auto *cell = new brls::DetailCell();
+	cell->setText(title);
+	cell->setDetailText(detail);
+	cell->registerClickAction([fn](brls::View *) {
+		fn();
+		return true;
+	});
+	box->addView(cell);
 }
 
 static void addCreditLine(brls::Box *box, const char *name, const char *detail)
@@ -288,6 +294,15 @@ static void openLicenseDetail(const std::string &title, const std::string &detai
 	s_appletFrame->pushContentView(makeLicenseDetailView(title, detail, body));
 }
 
+static void pushAboutSubview(brls::View *view)
+{
+	if (!s_appletFrame) {
+		brls::Application::notify("Could not open About section.");
+		return;
+	}
+	s_appletFrame->pushContentView(view);
+}
+
 static brls::Box *makeLicensesPanel()
 {
 	auto *card = groupedListCard();
@@ -308,6 +323,49 @@ static brls::Box *makeLicensesPanel()
 		card->addView(cell);
 	}
 	return card;
+}
+
+static brls::View *makeCreditsSubview()
+{
+	auto *scroll = new brls::ScrollingFrame();
+	scroll->setGrow(1.0f);
+	configureAppletFrameSection(scroll, "Credits");
+
+	auto *box = new brls::Box(brls::Axis::COLUMN);
+	box->setPadding(20);
+	box->setPaddingBottom(40);
+	scroll->setContentView(box);
+
+	box->addView(makeCreditsPanel());
+
+	auto *footer = bodyLabel(
+	    "Not affiliated with Mozilla, Debian, or Nintendo. Firefox® and the Firefox logo are trademarks of "
+	    "the Mozilla Foundation.",
+	    13);
+	footer->setMarginTop(16);
+	footer->setTextColor(themeColor("brls/list/listItem_value_color"));
+	noFocusOrHighlight(footer);
+	box->addView(footer);
+
+	return scroll;
+}
+
+static brls::View *makeLicensesSubview()
+{
+	auto *scroll = new brls::ScrollingFrame();
+	scroll->setGrow(1.0f);
+	configureAppletFrameSection(scroll, "Open source licenses");
+
+	auto *box = new brls::Box(brls::Axis::COLUMN);
+	box->setPadding(20);
+	box->setPaddingTop(8);
+	box->setPaddingBottom(40);
+	scroll->setContentView(box);
+
+	box->addView(sectionHeader("Components", "Press A to read a notice", 0));
+	box->addView(makeLicensesPanel());
+
+	return scroll;
 }
 
 } // namespace
@@ -331,25 +389,22 @@ brls::View *gx_borealis_make_about_tab()
 {
 	auto *scroll = new brls::ScrollingFrame();
 	auto *box = new brls::Box(brls::Axis::COLUMN);
-	box->setPadding(20);
-	box->setPaddingTop(8);
-	box->setPaddingBottom(40);
+	box->setPadding(8);
+	box->setPaddingBottom(32);
 	scroll->setContentView(box);
 
-	box->addView(makeAboutIntro());
-	box->addView(sectionHeader("Credits", nullptr, 4));
-	box->addView(makeCreditsPanel());
-	box->addView(sectionHeader("Open source licenses"));
-	box->addView(makeLicensesPanel());
+	box->addView(gx_borealis_make_home_header());
 
-	auto *footer = bodyLabel(
-	    "Not affiliated with Mozilla, Debian, or Nintendo. Firefox® and the Firefox logo are trademarks of "
-	    "the Mozilla Foundation.",
-	    13);
-	footer->setMarginTop(16);
-	footer->setTextColor(themeColor("brls/list/listItem_value_color"));
-	noFocusOrHighlight(footer);
-	box->addView(footer);
+	auto *tagline = bodyLabel(
+	    "Firefox for Nintendo Switch — Debian ESR on Linux (LKL) with a Wayland compositor.", 17);
+	tagline->setMarginTop(4);
+	tagline->setMarginBottom(16);
+	noFocusOrHighlight(tagline);
+	box->addView(tagline);
+
+	addActionRow(box, "Credits", "People and projects", [] { pushAboutSubview(makeCreditsSubview()); });
+	addActionRow(box, "Open source licenses", "Third-party notices",
+	             [] { pushAboutSubview(makeLicensesSubview()); });
 
 	return scroll;
 }
