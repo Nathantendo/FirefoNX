@@ -397,7 +397,7 @@ brls::View *gx_borealis_make_about_tab()
 	box->addView(gx_borealis_make_home_header(true));
 
 	auto *tagline = bodyLabel(
-	    "Firefox for Nintendo Switch — browse the web with your controller.", 17);
+	    "A Firefox port for Nintendo Switch", 17);
 	tagline->setHorizontalAlign(brls::HorizontalAlign::CENTER);
 	tagline->setMarginTop(4);
 	tagline->setMarginBottom(16);
