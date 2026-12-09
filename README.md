@@ -43,7 +43,7 @@ The outputted `.nro` file will be at: **`gx/dist-nx/switch/firefox-nx/firefox-nx
 
 ## License
 
-Components in this tree use several licenses (GPL-2.0, MPL-2.0, and others). Full third-party texts live in [docs/licenses/](docs/licenses/README.md). Additionally licenses can be found in the About page of the homebrew nro.
+Components in this tree use several licenses (GPL-2.0, MPL-2.0, and others). Full third-party texts live in [docs/licenses/](docs/licenses/README.md). Additionally licenses can be found in the About -> Open source licenses page of the homebrew nro.
 
 Firefox is a trademark of the Mozilla Foundation. FirefoNX is not affiliated with Mozilla or Nintendo.
 
