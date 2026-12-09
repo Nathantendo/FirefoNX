@@ -14,6 +14,7 @@
 #include <borealis/views/dialog.hpp>
 #include <borealis/views/progress_spinner.hpp>
 #include <borealis/views/slider.hpp>
+#include <borealis/views/sidebar.hpp>
 #include <borealis/views/tab_frame.hpp>
 #include <functional>
 #include <string>
@@ -112,6 +113,70 @@ void refreshBookmarksTab()
         return;
     s_mainTabs->focusTab(0);
     s_mainTabs->focusTab(1);
+}
+
+static brls::Sidebar* mainTabsSidebar()
+{
+    if (!s_mainTabs)
+        return nullptr;
+    for (brls::View* child : s_mainTabs->getChildren())
+    {
+        if (auto* sidebar = dynamic_cast<brls::Sidebar*>(child))
+            return sidebar;
+    }
+    return nullptr;
+}
+
+static int activeTabChildIndex()
+{
+    brls::Sidebar* sidebar = mainTabsSidebar();
+    if (!sidebar)
+        return 0;
+    for (size_t i = 0; i < sidebar->getItemsSize(); i++)
+    {
+        if (brls::SidebarItem* item = sidebar->getItem(i))
+        {
+            if (item->isActive())
+                return (int)i;
+        }
+    }
+    return 0;
+}
+
+static void refreshSidebarTabLabels()
+{
+    brls::Sidebar* sidebar = mainTabsSidebar();
+    if (!sidebar)
+        return;
+    for (size_t i = 0; i < sidebar->getItemsSize(); i++)
+    {
+        if (brls::SidebarItem* item = sidebar->getItem(i))
+            item->setActive(item->isActive());
+    }
+}
+
+static void rebuildAllLauncherTabs(int restoreIndex)
+{
+    brls::Sidebar* sidebar = mainTabsSidebar();
+    if (!s_mainTabs || !sidebar)
+        return;
+    for (size_t i = 0; i < sidebar->getItemsSize(); i++)
+    {
+        if (sidebar->getItem(i))
+            s_mainTabs->focusTab((int)i);
+    }
+    if (restoreIndex >= 0)
+        s_mainTabs->focusTab(restoreIndex);
+}
+
+static void refreshLauncherThemeUiInPlace()
+{
+    if (!s_mainTabs)
+        return;
+    int restore = activeTabChildIndex();
+    gx_borealis_about_refresh_applet_frame_theme();
+    refreshSidebarTabLabels();
+    rebuildAllLauncherTabs(restore);
 }
 
 class ImageDownloadActivity : public brls::Activity
@@ -542,7 +607,7 @@ brls::View* makeSettingsTab()
             selected = GX_THEME_FOLLOW_SYSTEM;
         s->theme_mode = selected;
         gx_launcher_save_settings();
-        gx_borealis_apply_launcher_theme();
+        gx_borealis_refresh_launcher_theme_ui();
     });
     box->addView(themeCell);
 
@@ -587,6 +652,12 @@ public:
 };
 
 } // namespace
+
+extern "C" void gx_borealis_refresh_launcher_theme_ui(void)
+{
+    gx_borealis_apply_launcher_theme();
+    refreshLauncherThemeUiInPlace();
+}
 
 extern "C" int launcher_main(int argc, char** argv)
 {

@@ -10,6 +10,8 @@ extern "C" {
 
 /* Apply launcher theme from settings (and system theme when set to Follow System). */
 void gx_borealis_apply_launcher_theme(void);
+/* Apply theme and rebuild visible launcher UI (call after the user changes theme in Settings). */
+void gx_borealis_refresh_launcher_theme_ui(void);
 
 /* Launcher: show splash and run frames before envSetNextLoad. */
 void gx_borealis_launch_loading_show(void);

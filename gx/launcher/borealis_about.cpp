@@ -317,6 +317,16 @@ void gx_borealis_about_set_applet_frame(brls::AppletFrame *frame)
 	s_appletFrame = frame;
 }
 
+void gx_borealis_about_refresh_applet_frame_theme(void)
+{
+	if (!s_appletFrame)
+		return;
+	brls::Theme theme = brls::Application::getTheme();
+	s_appletFrame->setBackgroundColor(theme["brls/background"]);
+	if (brls::Box *header = s_appletFrame->getHeader())
+		header->setLineColor(theme["brls/applet_frame/separator"]);
+}
+
 brls::View *gx_borealis_make_about_tab()
 {
 	auto *scroll = new brls::ScrollingFrame();
