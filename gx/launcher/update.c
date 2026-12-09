@@ -570,6 +570,27 @@ static void part_path(const struct entry *e, char *out, size_t room)
 	snprintf(out, room, "%s/%s.%.12s.part", gx_app_dir(), e->name, e->sha);
 }
 
+/* Drop every staged .part for this release file (cancel or fresh download). */
+static void remove_all_parts(const char *name)
+{
+	char path[1100];
+	size_t len = strlen(name);
+	struct dirent *d;
+	DIR *dir = opendir(gx_app_dir());
+
+	while (dir && (d = readdir(dir))) {
+		size_t n = strlen(d->d_name);
+
+		if (!strncmp(d->d_name, name, len) && d->d_name[len] == '.' && n > 5 &&
+		    !strcmp(d->d_name + n - 5, ".part")) {
+			snprintf(path, sizeof(path), "%s/%s", gx_app_dir(), d->d_name);
+			remove(path);
+		}
+	}
+	if (dir)
+		closedir(dir);
+}
+
 /* What other versions left of this file, half downloaded, goes. */
 static void forget_other_parts(const struct entry *e)
 {
@@ -643,8 +664,14 @@ static int download(const struct manifest *m, const struct entry *e)
 			rc = CURLE_WRITE_ERROR;
 	}
 	if (rc != CURLE_OK) {
+		if (rc == CURLE_ABORTED_BY_CALLBACK && __atomic_load_n(&cancel_wanted, __ATOMIC_SEQ_CST) &&
+		    !stalled) {
+			remove_all_parts(e->name);
+			fail("Download cancelled");
+			return 0;
+		}
 		fail(rc == CURLE_ABORTED_BY_CALLBACK && stalled ? "The connection stopped: try again, it will go on from there" :
-		     rc == CURLE_ABORTED_BY_CALLBACK ? "Download stopped: it will go on from there next time" :
+		     rc == CURLE_ABORTED_BY_CALLBACK ? "Download stopped: try again, it will go on from there" :
 		     rc == CURLE_WRITE_ERROR ? "Cannot write to the SD card (is it full?)" :
 		     "Download failed: check the connection and try again");
 		return 0;
