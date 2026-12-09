@@ -28,13 +28,20 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Cache Linux tree (LKL)
-        uses: actions/cache@v4
+      - name: Restore Linux tree (LKL, gnu cross)
+        uses: actions/cache/restore@v4
+        id: lkl-gnu-cache
         with:
           path: /work/linux
           key: lkl-gnu-${{ env.LINUX_REF }}-${{ hashFiles('gx/lkl/patch-kernel.sh', 'gx/lkl/kernel/*.c', 'gx/lkl/cpu-dump.c', 'gx/lkl/hostfs/*', 'scripts/ci-clone-linux.sh') }}
           restore-keys: |
             lkl-gnu-${{ env.LINUX_REF }}-
+            lkl-${{ env.LINUX_REF }}-
+
+      - name: LKL cache status
+        run: |
+          echo "cache-hit=${{ steps.lkl-gnu-cache.outputs.cache-hit }}"
+          echo "cache-matched-key=${{ steps.lkl-gnu-cache.outputs.cache-matched-key }}"
 
       - name: Install toolchain and Mesa arm64 (multiarch + cross together)
         run: |
@@ -95,6 +102,13 @@ jobs:
       - name: Pack gx-out for Switch build
         run: tar -cf gx-out.tar -C /work gx-out
 
+      - name: Save Linux tree (LKL, gnu cross)
+        if: steps.lkl-gnu-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: /work/linux
+          key: lkl-gnu-${{ env.LINUX_REF }}-${{ hashFiles('gx/lkl/patch-kernel.sh', 'gx/lkl/kernel/*.c', 'gx/lkl/cpu-dump.c', 'gx/lkl/hostfs/*', 'scripts/ci-clone-linux.sh') }}
+
       - name: Upload debian artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -121,14 +135,21 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Cache Linux tree (LKL, devkit cross)
-        uses: actions/cache@v4
+      - name: Restore Linux tree (LKL, devkit cross)
+        uses: actions/cache/restore@v4
+        id: lkl-elf-cache
         with:
           path: /work/linux
           key: lkl-elf-${{ env.LINUX_REF }}-${{ hashFiles('gx/lkl/patch-kernel.sh', 'gx/lkl/kernel/*.c', 'gx/lkl/cpu-dump.c', 'gx/lkl/hostfs/*', 'scripts/ci-clone-linux.sh') }}
           restore-keys: |
             lkl-elf-${{ env.LINUX_REF }}-
             lkl-gnu-${{ env.LINUX_REF }}-
+            lkl-${{ env.LINUX_REF }}-
+
+      - name: LKL cache status
+        run: |
+          echo "cache-hit=${{ steps.lkl-elf-cache.outputs.cache-hit }}"
+          echo "cache-matched-key=${{ steps.lkl-elf-cache.outputs.cache-matched-key }}"
 
       - name: Install host tools for nx kernel / Borealis
         run: |
@@ -169,6 +190,13 @@ jobs:
           bash scripts/ci-patch-nro-version.sh \
             gx/dist-nx/switch/firefox-nx/firefox-nx.nro \
             "Nightly #${GITHUB_RUN_NUMBER}"
+
+      - name: Save Linux tree (LKL, devkit cross)
+        if: steps.lkl-elf-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: /work/linux
+          key: lkl-elf-${{ env.LINUX_REF }}-${{ hashFiles('gx/lkl/patch-kernel.sh', 'gx/lkl/kernel/*.c', 'gx/lkl/cpu-dump.c', 'gx/lkl/hostfs/*', 'scripts/ci-clone-linux.sh') }}
 
       # Anchor at repo root so upload-artifact keeps gx/dist-nx/... paths (v4 uses
       # the least common ancestor; a lone file under firefox-nx/ becomes firefox-nx.nro).
