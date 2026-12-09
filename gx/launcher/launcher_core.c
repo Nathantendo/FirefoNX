@@ -345,16 +345,6 @@ const char *gx_launcher_default_browser_command(void)
 	return cmd;
 }
 
-static void NX_NORETURN launcher_exit_after_handoff(void)
-{
-	/* envSetNextLoad reloads this NRO as --browser; return to hbmenu cleanly
-	 * without touching Borealis again (prepare_browser_reload already tore
-	 * the UI down — a second Application::quit() aborts). */
-	update_exit();
-	/* Borealis was torn down manually; C++ atexit handlers must not run. */
-	_exit(0);
-}
-
 static int start_browser(const char *command_line)
 {
 	char args[FS_MAX_PATH + 32];
@@ -367,11 +357,6 @@ static int start_browser(const char *command_line)
 		snprintf(launch_error, sizeof(launch_error), "cannot write launch.txt");
 		return -1;
 	}
-	/* Match first-import handoff: launch.txt is on disk, then leave the launcher
-	 * UI before envSetNextLoad (no pre-reload EGL/window teardown). */
-#ifdef GX_USE_BOREALIS
-	gx_borealis_launcher_prepare_browser_reload();
-#endif
 	gx_log_boot_begin("launcher envSetNextLoad");
 	snprintf(args, sizeof(args), "\"%s\" --browser", gx_self());
 	if (R_FAILED(envSetNextLoad(gx_self(), args))) {
@@ -379,7 +364,10 @@ static int start_browser(const char *command_line)
 		snprintf(launch_error, sizeof(launch_error), "the loader cannot start the browser");
 		return -1;
 	}
-	launcher_exit_after_handoff();
+	/* First-import handoff: return and let the Borealis main loop call
+	 * Application::quit() once (runDeferredLaunch). _exit or prepare_* here
+	 * left EGL/window state inconsistent and crashed on the browser splash. */
+	return 0;
 }
 
 int gx_launcher_launch(const char *url)
