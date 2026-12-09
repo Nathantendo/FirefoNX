@@ -177,7 +177,11 @@ jobs:
           LINUX: /work/linux
           PC_OUT: /work/gx-out
           DEVKITPRO: /opt/devkitpro
-        run: bash scripts/build-switch1.sh
+        run: |
+          if [[ ! "$GITHUB_REF" =~ ^refs/tags/v ]]; then
+            export GX_VERSION="Nightly #${GITHUB_RUN_NUMBER}"
+          fi
+          bash scripts/build-switch1.sh
 
       - name: Verify NRO
         run: |
