@@ -16,8 +16,10 @@
 #include <borealis/views/slider.hpp>
 #include <borealis/views/sidebar.hpp>
 #include <borealis/views/tab_frame.hpp>
+#include <cstdio>
 #include <functional>
 #include <string>
+#include <unistd.h>
 #include <vector>
 
 #include "borealis_about.h"
@@ -728,5 +730,9 @@ extern "C" int launcher_main(int argc, char** argv)
         gx_borealis_update_pump();
 
     update_exit();
-    return 0;
+    /* Application::exit() already tore Borealis down; exit() would run its
+     * static destructors on freed state and abort (Atmosphere panic) before the
+     * loader starts the browser. */
+    fflush(NULL);
+    _exit(0);
 }
