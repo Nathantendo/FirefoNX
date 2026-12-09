@@ -21,6 +21,6 @@ Do not overthink these.
 - **Commits:** One clear line (`Fix bookmark save on exit`). Extra detail only if the why is not obvious.
 - **PR titles:** Try to keep it as simple as possible, one line descriptions are highly encouraged.
 - **PR descriptions:** What changed, why, how to test. A short paragraph is fine, longer descriptions are generally discouraged.
-- **Code comments:** Only for non-obvious behavior (kernel quirks, threading, hardware). Skip comments that repeat the code.
+- **Code comments:** Only for non-obvious behavior (kernel quirks, threading, hardware). Keep all comments as brief as possible and skip comments that repeat the code.
 
 Licenses are mixed; see [docs/licenses/README.md](docs/licenses/README.md).
