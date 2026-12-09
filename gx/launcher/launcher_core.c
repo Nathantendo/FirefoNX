@@ -363,16 +363,15 @@ static int start_browser(const char *command_line)
 		snprintf(launch_error, sizeof(launch_error), "no launch command");
 		return -1;
 	}
-	/* Tear down the launcher UI before touching launch.txt: a leftover file
-	 * from a cancelled handoff makes the next --browser start mis-read it. */
-#ifdef GX_USE_BOREALIS
-	gx_borealis_launch_loading_show();
-	gx_borealis_launcher_prepare_browser_reload();
-#endif
 	if (write_launch_command(command_line)) {
 		snprintf(launch_error, sizeof(launch_error), "cannot write launch.txt");
 		return -1;
 	}
+	/* Match first-import handoff: launch.txt is on disk, then leave the launcher
+	 * UI before envSetNextLoad (no pre-reload EGL/window teardown). */
+#ifdef GX_USE_BOREALIS
+	gx_borealis_launcher_prepare_browser_reload();
+#endif
 	gx_log_boot_begin("launcher envSetNextLoad");
 	snprintf(args, sizeof(args), "\"%s\" --browser", gx_self());
 	if (R_FAILED(envSetNextLoad(gx_self(), args))) {

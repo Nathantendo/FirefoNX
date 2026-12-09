@@ -326,14 +326,19 @@ void gx_borealis_launch_loading_pump(int frames)
 
 void gx_borealis_launcher_prepare_browser_reload(void)
 {
-    if (!g_borealisInited)
+    /* Initial import: quit the Borealis UI only; envSetNextLoad reloads the NRO
+     * with a fresh BSS. releaseBorealisDisplay() (#4de1d58) tears down EGL and
+     * the native window before reload and regressed into an instant crash on the
+     * browser loading splash while mounting firefox.ext4. */
+    if (!g_borealisInited) {
+        brls::Application::quit();
         return;
+    }
     g_bootMode = false;
-    setStatus("Starting Firefox…");
     applyPendingListProgress();
-    for (int i = 0; i < 8; i++)
+    for (int i = 0; i < 4; i++)
         brls::Application::mainLoop();
-    releaseBorealisDisplay();
+    brls::Application::quit();
 }
 
 int gx_borealis_boot_splash_open(void)
