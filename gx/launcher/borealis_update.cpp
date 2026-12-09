@@ -7,7 +7,9 @@
 #include <borealis/views/label.hpp>
 #include <borealis/views/progress_spinner.hpp>
 #include <borealis/views/slider.hpp>
+#include <borealis/core/thread.hpp>
 #include <cstdio>
+#include <functional>
 #include <string>
 
 extern "C" {
@@ -27,10 +29,15 @@ int g_updatePrompted    = 0;
 int g_updateManual      = 0;
 int g_updateDialogOpen  = 0;
 int g_updateDownloading = 0;
-brls::event_token g_tickToken;
-bool g_tickLive         = false;
+brls::VoidEvent::Subscription g_tickToken;
+bool g_tickLive              = false;
 
 class UpdateDownloadActivity;
+
+static void runOnNextMainLoop(std::function<void()> fn)
+{
+    brls::Threading::sync(std::move(fn));
+}
 
 static void openUpdatePromptDialog();
 
@@ -53,16 +60,17 @@ class UpdateDownloadActivity : public brls::Activity
     brls::Label* fileLabel    = nullptr;
     brls::Label* bytesLabel   = nullptr;
     brls::Label* headingLabel = nullptr;
-    brls::event_token tick;
-    bool tickLive             = false;
-    bool finished             = false;
+    brls::VoidEvent::Subscription tick;
+    bool tickLive = false;
+    bool finished = false;
 
     void stopPolling()
     {
         if (!tickLive)
             return;
-        brls::Application::getRunLoopEvent()->unsubscribe(tick);
         tickLive = false;
+        const brls::VoidEvent::Subscription sub = tick;
+        runOnNextMainLoop([sub]() { brls::Application::getRunLoopEvent()->unsubscribe(sub); });
     }
 
     void closeActivity()
