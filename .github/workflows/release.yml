@@ -1,7 +1,8 @@
 # FirefoNX: LKL, firefox.ext4, firefox-nx.nro; CI pre-release on main, full release on v* tags.
 name: Release
-# Push: empty run-name → Actions uses the commit subject (see scripts/ci-release-run-title.sh).
-run-name: ${{ github.event_name == 'workflow_dispatch' && format('Manual release #{0}', github.run_number) || '' }}
+# Push: whitespace run-name → Actions uses the commit subject (scripts/ci-release-run-title.sh).
+# Cannot use format('...#{0}', n): the } in #{0} closes the ${{ }} expression and invalidates the workflow.
+run-name: ${{ github.event_name == 'workflow_dispatch' && format('Manual release {0}{1}', '#', github.run_number) || ' ' }}
 
 on:
   push:
