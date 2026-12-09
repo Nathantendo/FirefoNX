@@ -219,9 +219,6 @@ int ensureBorealisReady(bool boot)
         return 1;
     g_bootMode = boot;
 
-    if (boot)
-        gx_borealis_prepare_browser_boot();
-
     gx_log_boot_step("borealis romfs");
     if (access("romfs:/font/switch_font.ttf", F_OK) != 0 && R_FAILED(romfsInit()))
         return 0;
