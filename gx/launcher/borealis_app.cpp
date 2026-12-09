@@ -16,12 +16,13 @@
 #include <borealis/views/slider.hpp>
 #include <borealis/views/sidebar.hpp>
 #include <borealis/views/tab_frame.hpp>
+#include <cstdio>
 #include <functional>
 #include <string>
+#include <unistd.h>
 #include <vector>
 
 #include "borealis_about.h"
-#include "borealis_handoff.h"
 #include "borealis_update.h"
 
 extern "C" {
@@ -78,7 +79,6 @@ static void runDeferredLaunch()
         brls::Application::notify(gx_launcher_last_error());
         return;
     }
-    gx_borealis_launcher_finish_before_reload();
     brls::Application::quit();
 }
 
@@ -730,5 +730,8 @@ extern "C" int launcher_main(int argc, char** argv)
         gx_borealis_update_pump();
 
     update_exit();
-    return 0;
+    /* mainLoop already ran Application::exit(); return would run C++ static
+     * destructors again and abort when leaving to Home or after handoff. */
+    fflush(NULL);
+    _exit(0);
 }
