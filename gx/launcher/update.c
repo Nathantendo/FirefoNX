@@ -488,9 +488,7 @@ static void check(void *unused)
 	status.update_bytes = 0;
 	if (status.newer) {
 		program = find(&latest, UPDATE_PROGRAM);
-		image = find(&latest, UPDATE_IMAGE);
-		status.update_bytes = (program ? program->size : 0) +
-				      (image && (!have || strcmp(sha, image->sha)) ? image->size : 0);
+		status.update_bytes = program ? program->size : 0;
 	}
 	status.state = UPDATE_CHECKED;
 	mutexUnlock(&lock);
@@ -688,23 +686,15 @@ static void install_files(const struct manifest *m, const struct entry **files, 
 
 static void install_latest(void *unused)
 {
-	const struct entry *files[MAX_FILES];
-	char sha[65];
-	int count = 0, have = file_hash(gx_app_path(UPDATE_IMAGE), sha);
+	const struct entry *program;
 
 	(void)unused;
-	for (int i = 0; i < latest.count; i++) {
-		const struct entry *e = &latest.files[i];
-
-		/* What the card has already is not downloaded again. */
-		if (!strcmp(e->name, UPDATE_IMAGE) && have && !strcmp(sha, e->sha))
-			continue;
-		if (strcmp(e->name, UPDATE_PROGRAM) && strcmp(e->name, UPDATE_IMAGE))
-			continue;   /* the other console's program, or a file this
-				     * version knows nothing of */
-		files[count++] = e;
+	program = find(&latest, UPDATE_PROGRAM);
+	if (!program) {
+		fail("Release has no program file");
+		return;
 	}
-	install_files(&latest, files, count);
+	install_files(&latest, &program, 1);
 }
 
 static void install_image(void *unused)
