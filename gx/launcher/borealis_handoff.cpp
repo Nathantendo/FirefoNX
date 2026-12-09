@@ -5,6 +5,7 @@
  * hook and Atmosphere aborts inside appletMainLoop on the boot splash.
  */
 #include <GLFW/glfw3.h>
+#include <cstdlib>
 #include <cstring>
 
 extern "C" {
@@ -24,7 +25,7 @@ static AppletHandoff* handoffSlot()
 {
     static AppletHandoff* slot;
     if (!slot) {
-        slot = static_cast<AppletHandoff*>(std::calloc(1, sizeof(AppletHandoff)));
+        slot = static_cast<AppletHandoff*>(calloc(1, sizeof(AppletHandoff)));
     }
     return slot;
 }
