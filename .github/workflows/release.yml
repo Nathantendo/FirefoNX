@@ -1,5 +1,7 @@
 # FirefoNX: LKL, firefox.ext4, firefox-nx.nro; CI pre-release on main, full release on v* tags.
 name: Release
+# Push: empty run-name → Actions uses the commit subject (see scripts/ci-release-run-title.sh).
+run-name: ${{ github.event_name == 'workflow_dispatch' && format('Manual release #{0}', github.run_number) || '' }}
 
 on:
   push:
@@ -243,10 +245,12 @@ jobs:
       - name: Release title (matches Actions run name)
         id: release_meta
         run: |
-          short_sha="${GITHUB_SHA:0:7}"
-          title="CI build ${GITHUB_RUN_NUMBER} (${short_sha})"
+          chmod +x scripts/ci-release-run-title.sh
+          title=$(bash scripts/ci-release-run-title.sh)
           {
-            echo "title=${title}"
+            echo "title<<RELEASE_TITLE_EOF"
+            echo "$title"
+            echo "RELEASE_TITLE_EOF"
             echo "run_url=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
           } >> "$GITHUB_OUTPUT"
 
@@ -270,13 +274,15 @@ jobs:
 
       - name: Compose release notes
         run: |
-          chmod +x scripts/ci-release-changelog.sh
           {
             echo "## ${{ steps.release_meta.outputs.title }}"
             echo ""
             echo "**Actions:** [${{ github.workflow }} #${{ github.run_number }}](${{ steps.release_meta.outputs.run_url }})"
             echo ""
-            bash scripts/ci-release-changelog.sh 'ci-*'
+            echo "### Build"
+            echo ""
+            echo "${{ steps.release_meta.outputs.title }}"
+            echo ""
             echo "Automated pre-release from \`main\` at \`${{ github.sha }}\`."
             echo ""
             echo "Includes \`firefox-nx.nro\`, \`firefox.ext4\` (built by \`firefox/build-firefox.sh\` in CI), \`manifest.txt\`, and \`SHA256SUMS\`. The launcher downloads \`firefox.ext4\` from this repo's newest release that ships the asset (pre-releases included)."
@@ -320,9 +326,12 @@ jobs:
       - name: Release title (matches Actions run name)
         id: release_meta
         run: |
-          title="${GITHUB_REF_NAME} (Release #${GITHUB_RUN_NUMBER})"
+          chmod +x scripts/ci-release-run-title.sh
+          title=$(bash scripts/ci-release-run-title.sh)
           {
-            echo "title=${title}"
+            echo "title<<RELEASE_TITLE_EOF"
+            echo "$title"
+            echo "RELEASE_TITLE_EOF"
             echo "run_url=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
           } >> "$GITHUB_OUTPUT"
 
@@ -346,13 +355,15 @@ jobs:
 
       - name: Compose release notes
         run: |
-          chmod +x scripts/ci-release-changelog.sh
           {
             echo "## ${{ steps.release_meta.outputs.title }}"
             echo ""
             echo "**Actions:** [${{ github.workflow }} #${{ github.run_number }}](${{ steps.release_meta.outputs.run_url }})"
             echo ""
-            bash scripts/ci-release-changelog.sh 'v*'
+            echo "### Build"
+            echo ""
+            echo "${{ steps.release_meta.outputs.title }}"
+            echo ""
             echo "\`firefox.ext4\` SHA-256: \`${{ steps.layout.outputs.ext4_sha }}\`"
           } > release/RELEASE_NOTES.md
 
