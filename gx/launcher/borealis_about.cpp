@@ -394,10 +394,11 @@ brls::View *gx_borealis_make_about_tab()
 	box->setPaddingBottom(32);
 	scroll->setContentView(box);
 
-	box->addView(gx_borealis_make_home_header());
+	box->addView(gx_borealis_make_home_header(true));
 
 	auto *tagline = bodyLabel(
-	    "Firefox for Nintendo Switch — Debian ESR on Linux (LKL) with a Wayland compositor.", 17);
+	    "Firefox for Nintendo Switch — browse the web with your controller.", 17);
+	tagline->setHorizontalAlign(brls::HorizontalAlign::CENTER);
 	tagline->setMarginTop(4);
 	tagline->setMarginBottom(16);
 	noFocusOrHighlight(tagline);
