@@ -40,6 +40,7 @@ int s_focusedBookmark     = -1;
 int s_editBookmarkIndex   = -1;
 struct gx_bookmark s_editDraft;
 brls::TabFrame* s_mainTabs = nullptr;
+bool s_themeRefreshPending   = false;
 std::string s_pendingLaunchUrl;
 bool s_missingPopupOffered = false;
 bool s_experimentalNoticeOffered = false;
@@ -165,7 +166,7 @@ static void rebuildAllLauncherTabs(int restoreIndex)
         if (sidebar->getItem(i))
             s_mainTabs->focusTab((int)i);
     }
-    if (restoreIndex >= 0)
+    if (restoreIndex >= 0 && sidebar->getItem(restoreIndex))
         s_mainTabs->focusTab(restoreIndex);
 }
 
@@ -656,7 +657,15 @@ public:
 extern "C" void gx_borealis_refresh_launcher_theme_ui(void)
 {
     gx_borealis_apply_launcher_theme();
-    refreshLauncherThemeUiInPlace();
+    /* rebuildAllLauncherTabs() destroys the Settings tab (and the theme
+     * SelectorCell) if this runs inside the selector callback. */
+    if (s_themeRefreshPending)
+        return;
+    s_themeRefreshPending = true;
+    runOnNextMainLoop([]() {
+        s_themeRefreshPending = false;
+        refreshLauncherThemeUiInPlace();
+    });
 }
 
 extern "C" int launcher_main(int argc, char** argv)
