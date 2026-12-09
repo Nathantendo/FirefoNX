@@ -612,8 +612,9 @@ brls::View* makeSettingsTab()
     });
     box->addView(channelCell);
 
-    addActionRow(box, "Check for updates now",
-        std::string("Installed: ") + GX_VERSION + " — github.com/" UPDATE_REPO,
+    const std::string updateCheckDetail =
+        std::string("Installed: ") + GX_VERSION + " — github.com/" UPDATE_REPO;
+    addActionRow(box, "Check for updates now", updateCheckDetail.c_str(),
         [] { gx_borealis_update_check_now(); });
 
     std::vector<std::string> themeModes = { "Follow System", "Light", "Dark" };
