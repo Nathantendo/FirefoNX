@@ -617,12 +617,6 @@ brls::View* makeSettingsTab()
     addActionRow(box, "Check for updates now", updateCheckDetail,
         [] { gx_borealis_update_check_now(); });
 
-    auto* updatesSource = new brls::DetailCell();
-    updatesSource->setText("Release downloads");
-    updatesSource->setDetailText("github.com/" UPDATE_REPO);
-    updatesSource->setFocusable(false);
-    box->addView(updatesSource);
-
     std::vector<std::string> themeModes = { "Follow System", "Light", "Dark" };
     int themeSelection                  = s->theme_mode;
     if (themeSelection < GX_THEME_FOLLOW_SYSTEM || themeSelection > GX_THEME_DARK)

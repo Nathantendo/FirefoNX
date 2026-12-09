@@ -54,7 +54,7 @@
 #endif
 #define RELEASES UPDATE_RELEASES
 #define MAX_FILES 8
-#define RELEASES_JSON_ROOM (32 * 1024)
+#define RELEASES_JSON_PAGE (12 * 1024)
 
 struct entry {
 	char name[64];
@@ -264,34 +264,24 @@ static int copy_json_quoted_value(const char *at, char *out, size_t outlen)
 	return 1;
 }
 
-/* GitHub release list: newest tag for stable (non pre-release) or nightly. */
+/* One GitHub API response: newest prerelease (nightly) or latest stable release. */
 static int pick_release_tag(int nightly, char *tag, size_t taglen)
 {
-	char url[192], *json;
+	char url[220], page[RELEASES_JSON_PAGE];
 	const char *cursor;
-	int want_pre = nightly;
 
-	json = malloc(RELEASES_JSON_ROOM);
-	if (!json)
+	if (nightly)
+		snprintf(url, sizeof(url), "https://api.github.com/repos/%s/releases?per_page=1", UPDATE_REPO);
+	else
+		snprintf(url, sizeof(url), "https://api.github.com/repos/%s/releases/latest", UPDATE_REPO);
+	if (!fetch_text(url, page, sizeof(page), 25L))
 		return 0;
-	snprintf(url, sizeof(url), "https://api.github.com/repos/%s/releases?per_page=15", UPDATE_REPO);
-	if (!fetch_text(url, json, RELEASES_JSON_ROOM, 25L)) {
-		free(json);
+	cursor = strstr(page, "\"tag_name\"");
+	if (!cursor || !copy_json_quoted_value(cursor, tag, taglen))
 		return 0;
-	}
-	for (cursor = json; (cursor = strstr(cursor, "\"tag_name\"")); cursor++) {
-		char candidate[64];
-
-		if (!copy_json_quoted_value(cursor, candidate, sizeof(candidate)))
-			continue;
-		if (tag_is_prerelease(cursor) != want_pre)
-			continue;
-		snprintf(tag, taglen, "%s", candidate);
-		free(json);
-		return 1;
-	}
-	free(json);
-	return 0;
+	if (nightly ? !tag_is_prerelease(cursor) : tag_is_prerelease(cursor))
+		return 0;
+	return 1;
 }
 
 static int fetch_channel_manifest(int nightly, struct manifest *m)
