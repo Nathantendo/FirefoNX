@@ -329,7 +329,7 @@ LCFLAGS="$LCFLAGS $GX_VERSION_CFLAGS"
 LAUNCHER_SRCS="$SRC/launcher/launcher_core.c $SRC/launcher/launcher_bookmarks.c $SRC/launcher/update.c $SRC/launcher/image_fetch.c $OUT/launcher/icon.c"
 if [ "$GX_USE_BOREALIS" = 1 ]; then
 	LCFLAGS="$LCFLAGS -DGX_USE_BOREALIS"
-	LAUNCHER_SRCS="$LAUNCHER_SRCS $SRC/launcher/borealis_app.cpp $SRC/launcher/borealis_about.cpp $SRC/launcher/borealis_loading.cpp"
+	LAUNCHER_SRCS="$LAUNCHER_SRCS $SRC/launcher/borealis_app.cpp $SRC/launcher/borealis_about.cpp $SRC/launcher/borealis_loading.cpp $SRC/launcher/borealis_update.cpp"
 else
 	LAUNCHER_SRCS="$LAUNCHER_SRCS $SRC/launcher/main.c"
 fi

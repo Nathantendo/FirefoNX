@@ -39,6 +39,7 @@
 #include <unistd.h>
 #include <dirent.h>
 #include "image_fetch.h"
+#include "launcher_api.h"
 #include "update.h"
 #include "../version.h"
 
@@ -53,6 +54,7 @@
 #endif
 #define RELEASES UPDATE_RELEASES
 #define MAX_FILES 8
+#define RELEASES_JSON_ROOM (32 * 1024)
 
 struct entry {
 	char name[64];
@@ -156,29 +158,26 @@ static int stop_wanted(void *arg, curl_off_t a, curl_off_t b, curl_off_t c, curl
 	return __atomic_load_n(&cancel_wanted, __ATOMIC_SEQ_CST) || (deadline && armGetSystemTick() > deadline);
 }
 
-static int fetch_manifest(const char *url, struct manifest *m)
+static int fetch_text(const char *url, char *data, size_t room, long timeout_sec)
 {
-	char data[4096];
-	struct text t = { data, 0, sizeof(data) };
+	struct text t = { data, 0, room };
 	CURL *c = easy(url);
 	CURLcode rc;
 
-	memset(m, 0, sizeof(*m));
 	data[0] = 0;
 	if (!c)
 		return 0;
-	curl_easy_setopt(c, CURLOPT_TIMEOUT, 20L);
+	curl_easy_setopt(c, CURLOPT_TIMEOUT, timeout_sec);
 	curl_easy_setopt(c, CURLOPT_NOPROGRESS, 0L);
 	curl_easy_setopt(c, CURLOPT_XFERINFOFUNCTION, stop_wanted);
 	curl_easy_setopt(c, CURLOPT_WRITEFUNCTION, to_text);
 	curl_easy_setopt(c, CURLOPT_WRITEDATA, &t);
-	deadline = armGetSystemTick() + armNsToTicks(10000000000ULL);
+	deadline = armGetSystemTick() + armNsToTicks((u64)timeout_sec * 1000000000ULL);
 	rc = curl_easy_perform(c);
 	deadline = 0;
 	if (rc != CURLE_OK) {
 		long code = 0;
 
-		/* Why, for "Check now" to say. */
 		curl_easy_getinfo(c, CURLINFO_RESPONSE_CODE, &code);
 		mutexLock(&lock);
 		if (rc == CURLE_HTTP_RETURNED_ERROR)
@@ -190,8 +189,12 @@ static int fetch_manifest(const char *url, struct manifest *m)
 		mutexUnlock(&lock);
 	}
 	curl_easy_cleanup(c);
-	if (rc != CURLE_OK)
-		return 0;
+	return rc == CURLE_OK && t.len > 0;
+}
+
+static int parse_manifest_text(char *data, struct manifest *m)
+{
+	memset(m, 0, sizeof(*m));
 	for (char *line = strtok(data, "\r\n"); line; line = strtok(NULL, "\r\n")) {
 		if (!strncmp(line, "version=", 8)) {
 			snprintf(m->version, sizeof(m->version), "%s", line + 8);
@@ -210,6 +213,89 @@ static int fetch_manifest(const char *url, struct manifest *m)
 	}
 	m->ok = m->version[0] && m->tag[0];
 	return m->ok;
+}
+
+static int fetch_manifest(const char *url, struct manifest *m)
+{
+	char data[4096];
+
+	if (!fetch_text(url, data, sizeof(data), 20L))
+		return 0;
+	return parse_manifest_text(data, m);
+}
+
+static int tag_is_prerelease(const char *json, const char *tag_at)
+{
+	const char *pre = strstr(tag_at, "\"prerelease\"");
+
+	if (!pre || pre - tag_at > 2500)
+		return 0;
+	pre = strchr(pre, ':');
+	if (!pre)
+		return 0;
+	for (++pre; *pre == ' ' || *pre == '\t'; pre++)
+		;
+	return !strncmp(pre, "true", 4);
+}
+
+static int copy_json_string(const char *at, char *out, size_t outlen)
+{
+	const char *start = strchr(at, '"');
+
+	if (!start)
+		return 0;
+	for (++start; *start && *start != '"'; start++)
+		if (*start == '\\')
+			start++;
+	const char *end = strchr(start, '"');
+
+	if (!end || (size_t)(end - start) + 1 > outlen)
+		return 0;
+	memcpy(out, start, (size_t)(end - start));
+	out[end - start] = 0;
+	return 1;
+}
+
+/* GitHub release list: newest tag for stable (non pre-release) or nightly. */
+static int pick_release_tag(int nightly, char *tag, size_t taglen)
+{
+	char url[192], *json;
+	const char *cursor;
+	int want_pre = nightly;
+
+	json = malloc(RELEASES_JSON_ROOM);
+	if (!json)
+		return 0;
+	snprintf(url, sizeof(url), "https://api.github.com/repos/%s/releases?per_page=15", UPDATE_REPO);
+	if (!fetch_text(url, json, RELEASES_JSON_ROOM, 25L)) {
+		free(json);
+		return 0;
+	}
+	for (cursor = json; (cursor = strstr(cursor, "\"tag_name\"")); cursor++) {
+		char candidate[64];
+
+		if (!copy_json_string(cursor + 10, candidate, sizeof(candidate)))
+			continue;
+		if (tag_is_prerelease(json, cursor) != want_pre)
+			continue;
+		snprintf(tag, taglen, "%s", candidate);
+		free(json);
+		return 1;
+	}
+	free(json);
+	return 0;
+}
+
+static int fetch_channel_manifest(int nightly, struct manifest *m)
+{
+	char url[384], tag[64];
+
+	if (!nightly)
+		return fetch_manifest(RELEASES "latest/download/manifest.txt", m);
+	if (!pick_release_tag(1, tag, sizeof(tag)))
+		return 0;
+	snprintf(url, sizeof(url), RELEASES "download/%s/manifest.txt", tag);
+	return fetch_manifest(url, m);
 }
 
 static const struct entry *find(const struct manifest *m, const char *name)
@@ -311,6 +397,32 @@ static int file_hash(const char *path, char out[65])
 	return 1;
 }
 
+static int program_differs(const struct manifest *m)
+{
+	const struct entry *e = find(m, UPDATE_PROGRAM);
+	char sha[65];
+
+	if (!e)
+		return 0;
+	if (!file_hash(gx_self(), sha))
+		return 1;
+	return strcmp(sha, e->sha) != 0;
+}
+
+static int release_is_newer(const struct manifest *m)
+{
+	int cmp;
+
+	if (!m->ok)
+		return 0;
+	cmp = version_compare(m->version, GX_VERSION);
+	if (cmp > 0)
+		return 1;
+	if (cmp == 0 && program_differs(m))
+		return 1;
+	return 0;
+}
+
 /* ---------- checking ---------- */
 
 static void start(void (*fn)(void *))
@@ -331,11 +443,12 @@ static void check(void *unused)
 {
 	char sha[65];
 	const struct entry *image, *program;
-	int have;
+	int have, nightly;
 
 	(void)unused;
-	if (net() && fetch_manifest(RELEASES "latest/download/manifest.txt", &latest) &&
-	    !strcmp(latest.version, GX_VERSION))
+	nightly = gx_launcher_settings()->update_channel == GX_UPDATE_CHANNEL_NIGHTLY;
+	if (net() && fetch_channel_manifest(nightly, &latest) && !strcmp(latest.version, GX_VERSION) &&
+	    !program_differs(&latest))
 		current = latest;
 	else if (net_ready)
 		fetch_manifest(RELEASES "download/v" GX_VERSION "/manifest.txt", &current);
@@ -345,8 +458,9 @@ static void check(void *unused)
 	have = latest.ok || current.ok ? file_hash(gx_app_path(UPDATE_IMAGE), sha) :
 					 !access(gx_app_path(UPDATE_IMAGE), F_OK);
 	mutexLock(&lock);
-	status.newer = latest.ok && version_compare(latest.version, GX_VERSION) > 0;
+	status.newer = release_is_newer(&latest);
 	snprintf(status.latest, sizeof(status.latest), "%s", latest.ok ? latest.version : "");
+	snprintf(status.latest_tag, sizeof(status.latest_tag), "%s", latest.ok ? latest.tag : "");
 	image = find(&current, UPDATE_IMAGE);
 	status.image = !have ? IMAGE_MISSING : !image ? IMAGE_UNKNOWN : strcmp(sha, image->sha) ? IMAGE_OTHER : IMAGE_OK;
 	status.image_bytes = image ? image->size : 0;

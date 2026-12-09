@@ -792,12 +792,12 @@ static void draw_home(void)
 }
 
 /* Settings: rows, some under a heading. */
-enum { S_KEYS, S_UPDATES, S_CHECK, S_HIRES, S_DIAG, S_SPACE, S_CLEAR, S_EXPORT, S_IMPORT, S_RESET,
-       ROWS };
+enum { S_KEYS, S_UPDATES, S_CHANNEL, S_CHECK, S_HIRES, S_DIAG, S_SPACE, S_CLEAR, S_EXPORT, S_IMPORT,
+       S_RESET, ROWS };
 
 /* Where the rows are on the page of the settings, which is taller than the
  * screen: it scrolls so that the row with the focus is seen. */
-static const int settings_top[ROWS] = { 156, 288, 368, 500, 632, 764, 844, 924, 1004, 1084 };
+static const int settings_top[ROWS] = { 156, 288, 368, 448, 580, 712, 844, 924, 1004, 1084, 1164 };
 static int settings_scroll;
 
 static int row_y(int i)
@@ -919,6 +919,9 @@ static void draw_settings(void)
 	text(192, row_y(S_UPDATES) - 14, 20, ACCENT, LEFT, "Updates");
 	row(S_UPDATES, "Check for updates", "When the launcher starts, on github.com/" UPDATE_REPO);
 	switch_widget(1024, row_y(S_UPDATES) + 21, settings.check_updates);
+	row(S_CHANNEL, "Update channel",
+	     settings.update_channel == GX_UPDATE_CHANNEL_NIGHTLY ? "Nightly (latest CI pre-release)" :
+								    "Stable (latest release)");
 	row(S_CHECK, "Check now", GX_BRAND_NAME " " GX_VERSION);
 
 	text(192, row_y(S_HIRES) - 14, 20, ACCENT, LEFT, "Screen");
@@ -1683,7 +1686,8 @@ static void draw_update(void)
 	rrect(220, 190, 840, 350, 28, SURFACE);
 	switch (upd) {
 	case UD_UPDATE:
-		snprintf(s, sizeof(s), "%s %s is available", GX_BRAND_NAME, us.latest);
+		snprintf(s, sizeof(s), "%s %s is available", GX_BRAND_NAME,
+			 us.latest_tag[0] ? us.latest_tag : us.latest);
 		text(W / 2, 262, 32, TEXT, CENTER, s);
 		snprintf(s, sizeof(s), "You have %s. To download: %s.", GX_VERSION, megabytes(us.update_bytes));
 		text(W / 2, 318, 22, TEXT_DIM, CENTER, s);
@@ -2148,6 +2152,11 @@ static int activate(void)
 		return NONE;
 	case S_UPDATES:
 		settings.check_updates = !settings.check_updates;
+		break;
+	case S_CHANNEL:
+		settings.update_channel = settings.update_channel == GX_UPDATE_CHANNEL_NIGHTLY ?
+					      GX_UPDATE_CHANNEL_STABLE :
+					      GX_UPDATE_CHANNEL_NIGHTLY;
 		break;
 	case S_CHECK:
 		check_now();
