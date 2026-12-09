@@ -22,6 +22,8 @@ struct gx_launcher_settings {
 	int keys[GX_INPUTS];
 	int check_updates;
 	int update_channel;
+	char installed_release_tag[32];
+	int installed_release_channel;
 	int hires;
 	int multiprocess;
 	int profile_mb;

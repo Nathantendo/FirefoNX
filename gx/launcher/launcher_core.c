@@ -16,7 +16,7 @@
 #include "borealis_loading.h"
 #endif
 
-static struct gx_launcher_settings settings = { 0, 1, 1, { 0 }, 1, 0, 0, 0, 0, 0 };
+static struct gx_launcher_settings settings = { 0, 1, 1, { 0 }, 1, 0, { 0 }, -1, 0, 0, 0, 0 };
 
 static int launcher_system_is_dark(void)
 {
@@ -73,6 +73,13 @@ void gx_launcher_load_settings(void)
 
 			if (ch == GX_UPDATE_CHANNEL_STABLE || ch == GX_UPDATE_CHANNEL_NIGHTLY)
 				settings.update_channel = ch;
+		} else if (!strcmp(line, "installed_release_tag"))
+			snprintf(settings.installed_release_tag, sizeof(settings.installed_release_tag), "%s", v);
+		else if (!strcmp(line, "installed_release_channel")) {
+			int ch = atoi(v);
+
+			if (ch == GX_UPDATE_CHANNEL_STABLE || ch == GX_UPDATE_CHANNEL_NIGHTLY)
+				settings.installed_release_channel = ch;
 		} else if (!strcmp(line, "hires"))
 			settings.hires = !!atoi(v);
 		else if (!strcmp(line, "multiprocess"))
@@ -106,6 +113,9 @@ void gx_launcher_save_settings(void)
 		"diagnostics=%d\nasync_disk=%d\npriorities=%d\ncheck_updates=%d\nupdate_channel=%d\nhires=%d\nmultiprocess=%d\ntheme_mode=%d\n",
 		settings.diagnostics, settings.async_disk, settings.priorities, settings.check_updates,
 		settings.update_channel, settings.hires, settings.multiprocess, settings.theme_mode);
+	if (settings.installed_release_tag[0])
+		fprintf(f, "installed_release_tag=%s\ninstalled_release_channel=%d\n",
+		    settings.installed_release_tag, settings.installed_release_channel);
 	fprintf(f, "profile_mb=%d\n", settings.profile_mb);
 	for (int i = 0; i < GX_INPUTS; i++)
 		fprintf(f, "key_%s=%d\n", gx_inputs[i].setting, settings.keys[i]);

@@ -284,6 +284,31 @@ static int pick_release_tag(int nightly, char *tag, size_t taglen)
 	return 1;
 }
 
+static int tag_matches_channel(int nightly, const char *tag)
+{
+	if (!tag || !tag[0])
+		return 0;
+#ifndef __SWITCH2__
+	if (nightly)
+		return !strncmp(tag, "ci-", 3);
+	return tag[0] == 'v';
+#else
+	(void)nightly;
+	return tag[0] == 'v';
+#endif
+}
+
+static void note_installed_release(const struct manifest *m)
+{
+	struct gx_launcher_settings *s = gx_launcher_settings();
+
+	if (!m->ok || !m->tag[0])
+		return;
+	snprintf(s->installed_release_tag, sizeof(s->installed_release_tag), "%s", m->tag);
+	s->installed_release_channel = s->update_channel;
+	gx_launcher_save_settings();
+}
+
 static int fetch_channel_manifest(int nightly, struct manifest *m)
 {
 	char url[384], tag[64];
@@ -299,7 +324,15 @@ static int fetch_channel_manifest(int nightly, struct manifest *m)
 		return 0;
 	}
 	snprintf(url, sizeof(url), RELEASES "download/%s/manifest.txt", tag);
-	return fetch_manifest(url, m);
+	if (!fetch_manifest(url, m))
+		return 0;
+	if (!tag_matches_channel(nightly, m->tag)) {
+		mutexLock(&lock);
+		snprintf(status.error, sizeof(status.error), "Release tag does not match channel");
+		mutexUnlock(&lock);
+		return 0;
+	}
+	return 1;
 }
 
 /* Legacy Ounce releases used download/v<dotted-version>/manifest.txt. */
@@ -412,30 +445,25 @@ static int file_hash(const char *path, char out[65])
 	return 1;
 }
 
-static int program_differs(const struct manifest *m)
-{
-	const struct entry *e = find(m, UPDATE_PROGRAM);
-	char sha[65];
-
-	if (!e)
-		return 0;
-	if (!file_hash(gx_self(), sha))
-		return 1;
-	return strcmp(sha, e->sha) != 0;
-}
-
 static int release_is_newer(const struct manifest *m)
 {
-	int cmp;
+	const struct entry *e = find(m, UPDATE_PROGRAM);
+	struct gx_launcher_settings *s = gx_launcher_settings();
+	char sha[65];
+	int channel = s->update_channel;
 
-	if (!m->ok)
+	if (!m->ok || !e)
 		return 0;
-	cmp = version_compare(m->version, GX_VERSION);
-	if (cmp > 0)
-		return 1;
-	if (cmp == 0 && program_differs(m))
-		return 1;
-	return 0;
+	if (s->installed_release_tag[0] && s->installed_release_channel == channel &&
+	    !strcmp(s->installed_release_tag, m->tag))
+		return 0;
+	if (!file_hash(gx_self(), sha))
+		return 0;
+	if (!strcmp(sha, e->sha)) {
+		note_installed_release(m);
+		return 0;
+	}
+	return 1;
 }
 
 /* ---------- checking ---------- */
@@ -542,6 +570,27 @@ static void part_path(const struct entry *e, char *out, size_t room)
 	snprintf(out, room, "%s/%s.%.12s.part", gx_app_dir(), e->name, e->sha);
 }
 
+/* Drop every staged .part for this release file (cancel or fresh download). */
+static void remove_all_parts(const char *name)
+{
+	char path[1100];
+	size_t len = strlen(name);
+	struct dirent *d;
+	DIR *dir = opendir(gx_app_dir());
+
+	while (dir && (d = readdir(dir))) {
+		size_t n = strlen(d->d_name);
+
+		if (!strncmp(d->d_name, name, len) && d->d_name[len] == '.' && n > 5 &&
+		    !strcmp(d->d_name + n - 5, ".part")) {
+			snprintf(path, sizeof(path), "%s/%s", gx_app_dir(), d->d_name);
+			remove(path);
+		}
+	}
+	if (dir)
+		closedir(dir);
+}
+
 /* What other versions left of this file, half downloaded, goes. */
 static void forget_other_parts(const struct entry *e)
 {
@@ -615,8 +664,14 @@ static int download(const struct manifest *m, const struct entry *e)
 			rc = CURLE_WRITE_ERROR;
 	}
 	if (rc != CURLE_OK) {
+		if (rc == CURLE_ABORTED_BY_CALLBACK && __atomic_load_n(&cancel_wanted, __ATOMIC_SEQ_CST) &&
+		    !stalled) {
+			remove_all_parts(e->name);
+			fail("Download cancelled");
+			return 0;
+		}
 		fail(rc == CURLE_ABORTED_BY_CALLBACK && stalled ? "The connection stopped: try again, it will go on from there" :
-		     rc == CURLE_ABORTED_BY_CALLBACK ? "Download stopped: it will go on from there next time" :
+		     rc == CURLE_ABORTED_BY_CALLBACK ? "Download stopped: try again, it will go on from there" :
 		     rc == CURLE_WRITE_ERROR ? "Cannot write to the SD card (is it full?)" :
 		     "Download failed: check the connection and try again");
 		return 0;
@@ -649,6 +704,8 @@ static int install(const struct entry *e)
 		return 0;
 	}
 	remember_hash(final, e->sha);
+	if (!strcmp(e->name, UPDATE_PROGRAM) && latest.ok)
+		note_installed_release(&latest);
 	return 1;
 }
 
