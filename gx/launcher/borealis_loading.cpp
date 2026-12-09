@@ -117,7 +117,8 @@ brls::View* makeBrandRow(float titleSize, brls::JustifyContent justify)
     auto* title = new brls::Label();
     title->setText(GX_BRAND_NAME);
     title->setFontSize(titleSize);
-    title->setHorizontalAlign(brls::HorizontalAlign::LEFT);
+    title->setHorizontalAlign(justify == brls::JustifyContent::CENTER ? brls::HorizontalAlign::CENTER
+                                                                     : brls::HorizontalAlign::LEFT);
 
     row->addView(logo);
     row->addView(title);
@@ -456,18 +457,26 @@ void gx_borealis_configure_applet_frame_brand(brls::View* view)
     item->setIconFromRes("img/firefox_logo.png");
 }
 
-brls::View* gx_borealis_make_home_header(void)
+brls::View* gx_borealis_make_home_header(bool centered)
 {
+    const brls::JustifyContent justify =
+        centered ? brls::JustifyContent::CENTER : brls::JustifyContent::FLEX_START;
+    const brls::HorizontalAlign textAlign =
+        centered ? brls::HorizontalAlign::CENTER : brls::HorizontalAlign::LEFT;
+
     auto* column = new brls::Box(brls::Axis::COLUMN);
     column->setMarginBottom(16);
-    column->addView(makeBrandRow(36, brls::JustifyContent::FLEX_START));
+    if (centered)
+        column->setAlignItems(brls::AlignItems::CENTER);
+    column->addView(makeBrandRow(36, justify));
 
     auto* ver = new brls::Label();
     ver->setText(std::string("Version ") + GX_VERSION);
     ver->setFontSize(16);
-    ver->setHorizontalAlign(brls::HorizontalAlign::LEFT);
+    ver->setHorizontalAlign(textAlign);
     ver->setMarginTop(4);
-    ver->setMarginLeft(88);
+    if (!centered)
+        ver->setMarginLeft(88);
     ver->setTextColor(brls::Application::getTheme()["brls/list/listItem_value_color"]);
     column->addView(ver);
     return column;

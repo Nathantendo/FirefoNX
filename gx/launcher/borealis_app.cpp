@@ -500,7 +500,7 @@ brls::View* makeBrowseTab()
     box->setPadding(8);
     scroll->setContentView(box);
 
-    box->addView(gx_borealis_make_home_header());
+    box->addView(gx_borealis_make_home_header(true));
 
     addActionRow(box, "Search or enter address", "Keyboard", [] {
         char in[512] = "";
