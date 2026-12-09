@@ -9514,9 +9514,9 @@ static void read_commands(void)
 	}
 	if (f)
 		fclose(f);
-	/* No list: the default, without a menu (see main()). */
+	/* No list: Firefox on this product (Chromium default kept for programs.txt). */
 	if (!command_count) {
-		strcpy(commands[0], DEFAULT_COMMAND);
+		strcpy(commands[0], gx_launcher_default_browser_command());
 		command_count = 1;
 	}
 }
@@ -10097,14 +10097,12 @@ static void run(void *arg)
 			n++;
 		for (int i = 0; i < extra_envc; i++)
 			guest_env[n++] = extra_env[i];
-#ifndef __SWITCH2__
-		/* launch.txt can be stale; never run a content process on Switch 1. */
+		/* launch.txt can be stale; never run a content process in gx. */
 		if (!guest_is_chromium && n + 1 < (int)(sizeof(guest_env) / sizeof(guest_env[0]))) {
 			static char env_no_e10s[] = "MOZ_FORCE_DISABLE_E10S=1";
 
 			guest_env[n++] = env_no_e10s;
 		}
-#endif
 		guest_env[n] = NULL;
 	}
 #if defined(__SWITCH2__) && defined(GX_PROBE_MIC)

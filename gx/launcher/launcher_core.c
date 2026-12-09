@@ -180,6 +180,8 @@ static int write_launch_command(const char *out)
 	char dir[FS_MAX_PATH], final[FS_MAX_PATH + 16], part[FS_MAX_PATH + 20];
 	FILE *f;
 
+	/* Same canonical folder as virtio mount (gx_image_path in host_nx.c). */
+	(void)gx_image_path();
 	snprintf(dir, sizeof(dir), "%s", gx_app_dir());
 	mkdir(dir, 0777);
 	snprintf(final, sizeof(final), "%s/launch.txt", dir);
@@ -319,7 +321,7 @@ int gx_launcher_has_firefox_image(void)
 #define FIREFOX_COMMAND \
 	"-w -c3 MOZ_CRASHREPORTER_DISABLE=1 MOZ_DISABLE_CONTENT_SANDBOX=1 MOZ_DISABLE_RDD_SANDBOX=1 " \
 	"MOZ_DISABLE_SOCKET_PROCESS_SANDBOX=1 MOZ_DISABLE_GMP_SANDBOX=1 MOZ_DISABLE_UTILITY_SANDBOX=1 " \
-	"MOZ_ENABLE_WAYLAND=1 " \
+	"MOZ_ENABLE_WAYLAND=1 MOZ_FORCE_DISABLE_E10S=1 " \
 	"WGPU_ALLOW_UNDERLYING_NONCOMPLIANT_ADAPTER=1 LD_LIBRARY_PATH=/run/gx " \
 	"@" GX_IMAGE " =" GX_PROFILE " /usr/lib/firefox-esr/firefox-esr "
 #else
@@ -329,6 +331,14 @@ int gx_launcher_has_firefox_image(void)
 	"MOZ_ENABLE_WAYLAND=1 MOZ_FORCE_DISABLE_E10S=1 " \
 	"@" GX_IMAGE " =" GX_PROFILE " /usr/lib/firefox-esr/firefox-esr "
 #endif
+
+const char *gx_launcher_default_browser_command(void)
+{
+	static char cmd[4096];
+
+	snprintf(cmd, sizeof(cmd), "%s--profile /root/ffprofile --no-remote", FIREFOX_COMMAND);
+	return cmd;
+}
 
 static void NX_NORETURN launcher_exit_after_handoff(void)
 {

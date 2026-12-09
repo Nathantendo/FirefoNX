@@ -51,6 +51,8 @@ int gx_launcher_launch(const char *url);
 const char *gx_launcher_last_error(void);
 
 int gx_launcher_has_firefox_image(void);
+/* Default -w @firefox.ext4 … line when launch.txt / programs.txt are absent. */
+const char *gx_launcher_default_browser_command(void);
 
 /* appdata.ini next to the NRO: one-time launcher prompts. */
 int gx_launcher_has_seen_warning(void);
