@@ -177,13 +177,14 @@ static void noFocusOrHighlight(brls::View *view)
 	view->setHideClickAnimation(true);
 }
 
-static brls::Label *bodyLabel(const char *text, int fontSize = 16)
+static brls::Label *bodyLabel(const char *text, int fontSize = 16,
+                              brls::HorizontalAlign align = brls::HorizontalAlign::LEFT)
 {
 	auto *label = new brls::Label();
 	label->setText(text);
 	label->setFontSize(fontSize);
 	label->setSingleLine(false);
-	label->setHorizontalAlign(brls::HorizontalAlign::LEFT);
+	label->setHorizontalAlign(align);
 	return label;
 }
 
@@ -303,25 +304,41 @@ static void pushAboutSubview(brls::View *view)
 	s_appletFrame->pushContentView(view);
 }
 
+static brls::Box *makeLicenseListCell(const LicenseEntry &entry)
+{
+	auto *cell = new brls::Box(brls::Axis::COLUMN);
+	cell->setFocusable(true);
+	cell->setAlignItems(brls::AlignItems::CENTER);
+	cell->setPaddingTop(12.5f);
+	cell->setPaddingBottom(12.5f);
+	cell->setPaddingLeft(20.0f);
+	cell->setPaddingRight(20.0f);
+
+	auto *name = bodyLabel(entry.component, 17, brls::HorizontalAlign::CENTER);
+	auto *detail = bodyLabel(entry.detail, 14, brls::HorizontalAlign::CENTER);
+	detail->setTextColor(themeColor("brls/list/listItem_value_color"));
+	detail->setMarginTop(4);
+	cell->addView(name);
+	cell->addView(detail);
+
+	std::string licenseTitle = entry.component;
+	std::string licenseDetail = entry.detail;
+	std::string resourcePath = entry.resourcePath;
+	std::string preamble = entry.preamble ? entry.preamble : "";
+	cell->registerClickAction([licenseTitle, licenseDetail, resourcePath, preamble](brls::View *) {
+		LicenseEntry e{licenseTitle.c_str(), licenseDetail.c_str(), resourcePath.c_str(),
+		               preamble.empty() ? nullptr : preamble.c_str()};
+		openLicenseDetail(licenseTitle, licenseDetail, loadEmbeddedLicense(e));
+		return true;
+	});
+	return cell;
+}
+
 static brls::Box *makeLicensesPanel()
 {
 	auto *card = groupedListCard();
-	for (const LicenseEntry &entry : kLicenses) {
-		auto *cell = new brls::DetailCell();
-		cell->setText(entry.component);
-		cell->setDetailText(entry.detail);
-		std::string licenseTitle = entry.component;
-		std::string licenseDetail = entry.detail;
-		std::string resourcePath = entry.resourcePath;
-		std::string preamble = entry.preamble ? entry.preamble : "";
-		cell->registerClickAction([licenseTitle, licenseDetail, resourcePath, preamble](brls::View *) {
-			LicenseEntry e{licenseTitle.c_str(), licenseDetail.c_str(), resourcePath.c_str(),
-			               preamble.empty() ? nullptr : preamble.c_str()};
-			openLicenseDetail(licenseTitle, licenseDetail, loadEmbeddedLicense(e));
-			return true;
-		});
-		card->addView(cell);
-	}
+	for (const LicenseEntry &entry : kLicenses)
+		card->addView(makeLicenseListCell(entry));
 	return card;
 }
 
