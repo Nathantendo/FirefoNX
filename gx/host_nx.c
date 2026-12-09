@@ -3015,11 +3015,9 @@ void __libnx_initheap(void)
 	}
 	fake_heap_start = addr;
 	fake_heap_end = (char *)addr + size;
-	/* Launcher handoff uses envSetNextLoad in-process: BSS resets but the
-	 * heap is left dirty. Fresh malloc/calloc then sees stale pointers and
-	 * corrupt structures (instant fault on the loading splash). */
-	if (browser_mode && addr && size)
-		memset(addr, 0, size);
+	/* Stale heap pointers after envSetNextLoad are cleared via --wrap=_sbrk_r.
+	 * Do not memset the whole heap here: it wipes the applet hook handoff slot
+	 * and other survival data needed before Borealis runs appletMainLoop again. */
 }
 
 void host_flush_icache(void *addr, size_t len)
