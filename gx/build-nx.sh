@@ -310,9 +310,22 @@ LCFLAGS="-O2 -Wall $ARCH $PLATFORM -I$LIBNX/include -I$PORTLIBS/include -I$PORTL
 # Or UPDATE_SERVER=http://<pc>:<port>/: <server><repository>/releases/, as on
 # GitHub.
 [ -z "${UPDATE_SERVER:-}" ] || LCFLAGS="$LCFLAGS -DUPDATE_SERVER=\"$UPDATE_SERVER\""
-GX_VERSION_DEF=
-[ -z "${GX_VERSION:-}" ] || GX_VERSION_DEF="-DGX_VERSION=\"$GX_VERSION\""
-LCFLAGS="$LCFLAGS $GX_VERSION_DEF"
+GX_VERSION_CFLAGS=
+if [ -n "${GX_VERSION:-}" ]; then
+	# -D on the command line breaks on '#' (shell comments) in CI nightlies.
+	python3 - "$OUT/gx_version_build.h" "$GX_VERSION" <<'PY'
+import sys
+path, version = sys.argv[1], sys.argv[2]
+escaped = version.replace("\\", "\\\\").replace('"', '\\"')
+with open(path, "w") as f:
+    f.write("#ifndef GX_VERSION_BUILD_H\n#define GX_VERSION_BUILD_H\n")
+    f.write("#undef GX_VERSION\n")
+    f.write(f'#define GX_VERSION "{escaped}"\n')
+    f.write("#endif\n")
+PY
+	GX_VERSION_CFLAGS="-include $OUT/gx_version_build.h"
+fi
+LCFLAGS="$LCFLAGS $GX_VERSION_CFLAGS"
 LAUNCHER_SRCS="$SRC/launcher/launcher_core.c $SRC/launcher/launcher_bookmarks.c $SRC/launcher/update.c $SRC/launcher/image_fetch.c $OUT/launcher/icon.c"
 if [ "$GX_USE_BOREALIS" = 1 ]; then
 	LCFLAGS="$LCFLAGS -DGX_USE_BOREALIS"
@@ -333,7 +346,7 @@ for f in $LAUNCHER_SRCS; do
 			-I$BRLS/lib/extern/fmt/include \
 			-DGX_USE_BOREALIS -D__GLFW__ -DUSE_GLES2 -DUSE_EGL -DBOREALIS_USE_OPENGL \
 			-DBRLS_RESOURCES=\"romfs:/\" \
-			$GX_VERSION_DEF \
+			$GX_VERSION_CFLAGS \
 			-c "$f" -o "$o"
 		;;
 	*)
