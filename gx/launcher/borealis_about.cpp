@@ -6,7 +6,6 @@
 #include <borealis/core/util.hpp>
 #include <borealis/views/applet_frame.hpp>
 #include <borealis/views/cells/cell_detail.hpp>
-#include <borealis/views/header.hpp>
 #include <functional>
 #include <string>
 
@@ -177,27 +176,14 @@ static void noFocusOrHighlight(brls::View *view)
 	view->setHideClickAnimation(true);
 }
 
-static brls::Label *bodyLabel(const char *text, int fontSize = 16,
-                              brls::HorizontalAlign align = brls::HorizontalAlign::LEFT)
+static brls::Label *bodyLabel(const char *text, int fontSize = 16)
 {
 	auto *label = new brls::Label();
 	label->setText(text);
 	label->setFontSize(fontSize);
 	label->setSingleLine(false);
-	label->setHorizontalAlign(align);
+	label->setHorizontalAlign(brls::HorizontalAlign::LEFT);
 	return label;
-}
-
-static brls::Header *sectionHeader(const char *title, const char *subtitle = nullptr, float marginTop = 20.0f)
-{
-	auto *header = new brls::Header();
-	header->setTitle(title);
-	if (subtitle && subtitle[0])
-		header->setSubtitle(subtitle);
-	header->setMarginTop(marginTop);
-	header->setMarginBottom(8);
-	noFocusOrHighlight(header);
-	return header;
 }
 
 static brls::Box *surfaceCard(float padding = 20.0f)
@@ -274,15 +260,25 @@ static brls::View *makeLicenseDetailView(const std::string &title, const std::st
 {
 	auto *scroll = new brls::ScrollingFrame();
 	scroll->setGrow(1.0f);
-	gx_borealis_configure_applet_frame_brand(scroll);
+	configureAppletFrameSection(scroll, title.c_str());
+
 	auto *box = new brls::Box(brls::Axis::COLUMN);
-	box->setPadding(24);
+	box->setPadding(20);
+	box->setPaddingBottom(40);
 	scroll->setContentView(box);
 
-	box->addView(sectionHeader(title.c_str(), detail.c_str(), 0));
+	auto *card = surfaceCard();
+	if (!detail.empty()) {
+		auto *licenseType = bodyLabel(detail.c_str(), 14);
+		licenseType->setTextColor(themeColor("brls/list/listItem_value_color"));
+		licenseType->setMarginBottom(8);
+		noFocusOrHighlight(licenseType);
+		card->addView(licenseType);
+	}
 	auto *text = bodyLabel(body.c_str(), 15);
-	text->setMarginTop(8);
-	box->addView(text);
+	noFocusOrHighlight(text);
+	card->addView(text);
+	box->addView(card);
 	return scroll;
 }
 
@@ -304,41 +300,25 @@ static void pushAboutSubview(brls::View *view)
 	s_appletFrame->pushContentView(view);
 }
 
-static brls::Box *makeLicenseListCell(const LicenseEntry &entry)
-{
-	auto *cell = new brls::Box(brls::Axis::COLUMN);
-	cell->setFocusable(true);
-	cell->setAlignItems(brls::AlignItems::CENTER);
-	cell->setPaddingTop(12.5f);
-	cell->setPaddingBottom(12.5f);
-	cell->setPaddingLeft(20.0f);
-	cell->setPaddingRight(20.0f);
-
-	auto *name = bodyLabel(entry.component, 17, brls::HorizontalAlign::CENTER);
-	auto *detail = bodyLabel(entry.detail, 14, brls::HorizontalAlign::CENTER);
-	detail->setTextColor(themeColor("brls/list/listItem_value_color"));
-	detail->setMarginTop(4);
-	cell->addView(name);
-	cell->addView(detail);
-
-	std::string licenseTitle = entry.component;
-	std::string licenseDetail = entry.detail;
-	std::string resourcePath = entry.resourcePath;
-	std::string preamble = entry.preamble ? entry.preamble : "";
-	cell->registerClickAction([licenseTitle, licenseDetail, resourcePath, preamble](brls::View *) {
-		LicenseEntry e{licenseTitle.c_str(), licenseDetail.c_str(), resourcePath.c_str(),
-		               preamble.empty() ? nullptr : preamble.c_str()};
-		openLicenseDetail(licenseTitle, licenseDetail, loadEmbeddedLicense(e));
-		return true;
-	});
-	return cell;
-}
-
 static brls::Box *makeLicensesPanel()
 {
 	auto *card = groupedListCard();
-	for (const LicenseEntry &entry : kLicenses)
-		card->addView(makeLicenseListCell(entry));
+	for (const LicenseEntry &entry : kLicenses) {
+		auto *cell = new brls::DetailCell();
+		cell->setText(entry.component);
+		cell->setDetailText(entry.detail);
+		std::string licenseTitle = entry.component;
+		std::string licenseDetail = entry.detail;
+		std::string resourcePath = entry.resourcePath;
+		std::string preamble = entry.preamble ? entry.preamble : "";
+		cell->registerClickAction([licenseTitle, licenseDetail, resourcePath, preamble](brls::View *) {
+			LicenseEntry e{licenseTitle.c_str(), licenseDetail.c_str(), resourcePath.c_str(),
+			               preamble.empty() ? nullptr : preamble.c_str()};
+			openLicenseDetail(licenseTitle, licenseDetail, loadEmbeddedLicense(e));
+			return true;
+		});
+		card->addView(cell);
+	}
 	return card;
 }
 
@@ -375,12 +355,16 @@ static brls::View *makeLicensesSubview()
 
 	auto *box = new brls::Box(brls::Axis::COLUMN);
 	box->setPadding(20);
-	box->setPaddingTop(8);
 	box->setPaddingBottom(40);
 	scroll->setContentView(box);
 
-	box->addView(sectionHeader("Components", "Press A to read a notice", 0));
 	box->addView(makeLicensesPanel());
+
+	auto *hint = bodyLabel("Press A on a component to read its license notice.", 13);
+	hint->setMarginTop(16);
+	hint->setTextColor(themeColor("brls/list/listItem_value_color"));
+	noFocusOrHighlight(hint);
+	box->addView(hint);
 
 	return scroll;
 }
