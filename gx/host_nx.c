@@ -9917,22 +9917,29 @@ static void run(void *arg)
 	if (!ret)
 		net_id = net_add();
 	if (!ret && root_image_name) {
-		const char *path = !strcmp(root_image_name, GX_IMAGE) ? gx_image_path() :
-				   gx_app_path(root_image_name);
+		char path[FS_MAX_PATH + 32];
+		const char *open_path = path;
 
-		root_image.file = fopen(path, "rb");
+		if (!strcmp(root_image_name, GX_IMAGE))
+			open_path = gx_image_path();
+		else
+			snprintf(path, sizeof(path), "%s/%s", gx_app_dir(), root_image_name);
+
+		gx_log_boot_step("root image open");
+		root_image.file = fopen(open_path, "rb");
 		if (root_image.file) {
 			FsFileSystem *sd = fsdevGetDeviceFileSystem("sdmc");
 
-			if (sd && R_SUCCEEDED(fsFsOpenFile(sd, path + strlen("sdmc:"), FsOpenMode_Read,
+			if (sd && R_SUCCEEDED(fsFsOpenFile(sd, open_path + strlen("sdmc:"), FsOpenMode_Read,
 							   &root_image.direct)))
 				root_image.has_direct = 1;
 			/* The SD card is slow by small pieces. */
 			setvbuf(root_image.file, NULL, _IOFBF, 1 << 20);
+			gx_log_boot_step("root image disk add");
 			disk_id = lkl_disk_add(&root_disk);
 		}
 		if (disk_id < 0) {
-			host_log("gx: cannot use %s as a disk (%d)\n", path, disk_id);
+			host_log("gx: cannot use %s as a disk (%d)\n", open_path, disk_id);
 			host_exit(1);
 		}
 	}

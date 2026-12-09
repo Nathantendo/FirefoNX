@@ -21,6 +21,7 @@
 #include <vector>
 
 #include "borealis_about.h"
+#include "borealis_handoff.h"
 #include "borealis_update.h"
 
 extern "C" {
@@ -77,6 +78,7 @@ static void runDeferredLaunch()
         brls::Application::notify(gx_launcher_last_error());
         return;
     }
+    gx_borealis_launcher_finish_before_reload();
     brls::Application::quit();
 }
 
