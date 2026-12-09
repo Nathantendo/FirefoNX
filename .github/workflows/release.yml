@@ -243,15 +243,17 @@ jobs:
           # Zero-padded so tags sort newest-first lexicographically (ci-000042 … ci-000001).
           echo "tag=ci-$(printf '%06d' "$GITHUB_RUN_NUMBER")" >> "$GITHUB_OUTPUT"
 
-      - name: Release title (matches Actions run name)
+      - name: Release metadata
         id: release_meta
         run: |
           chmod +x scripts/ci-release-run-title.sh
-          title=$(bash scripts/ci-release-run-title.sh)
+          title="CI build #${GITHUB_RUN_NUMBER}"
+          build_label=$(bash scripts/ci-release-run-title.sh)
           {
-            echo "title<<RELEASE_TITLE_EOF"
-            echo "$title"
-            echo "RELEASE_TITLE_EOF"
+            echo "title=${title}"
+            echo "build_label<<RELEASE_BUILD_EOF"
+            echo "$build_label"
+            echo "RELEASE_BUILD_EOF"
             echo "run_url=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
           } >> "$GITHUB_OUTPUT"
 
@@ -282,7 +284,7 @@ jobs:
             echo ""
             echo "### Build"
             echo ""
-            echo "${{ steps.release_meta.outputs.title }}"
+            echo "${{ steps.release_meta.outputs.build_label }}"
             echo ""
             echo "Automated pre-release from \`main\` at \`${{ github.sha }}\`."
             echo ""
