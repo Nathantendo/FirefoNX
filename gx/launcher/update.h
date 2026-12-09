@@ -8,7 +8,13 @@
 #include <stdint.h>
 #include "../paths.h"
 
+#ifndef UPDATE_REPO
+#ifdef __SWITCH2__
 #define UPDATE_REPO "shodowlo/firefox-ounce"
+#else
+#define UPDATE_REPO "Nathantendo/FirefoNX"
+#endif
+#endif
 #define UPDATE_IMAGE GX_IMAGE
 /* The program's name in a release; on the card it may have another one
  * (paths.h), which an update keeps. */
@@ -36,6 +42,7 @@ struct update_status {
 	int state;
 	int newer;               /* a release newer than this program */
 	char latest[16];         /* its version */
+	char latest_tag[32];     /* GitHub release tag */
 	uint64_t update_bytes;   /* what updating to it downloads */
 	int image;               /* IMAGE_* for this program's version */
 	uint64_t image_bytes;    /* the size of this version's image, if known */

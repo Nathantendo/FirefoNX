@@ -12,12 +12,16 @@
 #define GX_THEME_LIGHT 1
 #define GX_THEME_DARK 2
 
+#define GX_UPDATE_CHANNEL_STABLE 0
+#define GX_UPDATE_CHANNEL_NIGHTLY 1
+
 struct gx_launcher_settings {
 	int diagnostics;
 	int async_disk;
 	int priorities;
 	int keys[GX_INPUTS];
 	int check_updates;
+	int update_channel;
 	int hires;
 	int multiprocess;
 	int profile_mb;

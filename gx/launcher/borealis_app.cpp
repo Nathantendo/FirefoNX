@@ -21,6 +21,7 @@
 #include <vector>
 
 #include "borealis_about.h"
+#include "borealis_update.h"
 
 extern "C" {
 #include <switch.h>
@@ -598,6 +599,23 @@ brls::View* makeSettingsTab()
 
     addBool("Check for updates on start", &s->check_updates);
 
+    std::vector<std::string> updateChannels = { "Stable", "Nightly" };
+    int channelSelection                    = s->update_channel;
+    if (channelSelection != GX_UPDATE_CHANNEL_STABLE && channelSelection != GX_UPDATE_CHANNEL_NIGHTLY)
+        channelSelection = GX_UPDATE_CHANNEL_STABLE;
+    auto* channelCell = new brls::SelectorCell();
+    channelCell->init("Update channel", updateChannels, channelSelection, [s](int selected) {
+        if (selected != GX_UPDATE_CHANNEL_STABLE && selected != GX_UPDATE_CHANNEL_NIGHTLY)
+            selected = GX_UPDATE_CHANNEL_STABLE;
+        s->update_channel = selected;
+        gx_launcher_save_settings();
+    });
+    box->addView(channelCell);
+
+    addActionRow(box, "Check for updates now",
+        std::string("Installed: ") + GX_VERSION + " — github.com/" UPDATE_REPO,
+        [] { gx_borealis_update_check_now(); });
+
     std::vector<std::string> themeModes = { "Follow System", "Light", "Dark" };
     int themeSelection                  = s->theme_mode;
     if (themeSelection < GX_THEME_FOLLOW_SYSTEM || themeSelection > GX_THEME_DARK)
@@ -698,17 +716,15 @@ extern "C" int launcher_main(int argc, char** argv)
 
     brls::loadTranslations();
 
-    if (gx_launcher_settings()->check_updates)
-        update_check();
-
     brls::Application::pushActivity(new FirefoxMainActivity(), brls::TransitionAnimation::NONE);
     /* After pushActivity returns the launcher is on the stack; opening a dialog here
      * avoids nesting pushActivity inside willAppear (dialog underneath) or inside
      * runLoopEvent.fire() (reentrant push / unsafe unsubscribe). */
     offerExperimentalNoticeOnce();
+    gx_borealis_update_on_start();
 
     while (brls::Application::mainLoop())
-        ;
+        gx_borealis_update_pump();
 
     update_exit();
     return 0;
