@@ -1,5 +1,5 @@
 <h1 align="center">  <br>
-  <a href="https://github.com/Nathantendo/FirefoNX"><img src="gx/launcher/borealis_resources/img/firefox_logo.png" alt="FirefoNX" width="200"></a>
+  <a href="https://github.com/Nathantendo/FirefoNX"><img src="gx/launcher/borealis_resources/img/firefox-logo.png" alt="FirefoNX" width="200"></a>
   <br>
   <b>FirefoNX</b>
   <br>
