@@ -264,33 +264,24 @@ static int copy_json_quoted_value(const char *at, char *out, size_t outlen)
 	return 1;
 }
 
-/* One release from the API (per_page=1 pages are small; a big per_page blows our buffer). */
+/* One GitHub API response: newest prerelease (nightly) or latest stable release. */
 static int pick_release_tag(int nightly, char *tag, size_t taglen)
 {
 	char url[220], page[RELEASES_JSON_PAGE];
 	const char *cursor;
-	int want_pre = nightly;
 
-	for (int page_no = 1; page_no <= 20; page_no++) {
-		snprintf(url, sizeof(url),
-		    "https://api.github.com/repos/%s/releases?per_page=1&page=%d", UPDATE_REPO,
-		    page_no);
-		if (!fetch_text(url, page, sizeof(page), 25L))
-			return 0;
-		if (!strstr(page, "\"tag_name\""))
-			return 0;
-		for (cursor = page; (cursor = strstr(cursor, "\"tag_name\"")); cursor++) {
-			char candidate[64];
-
-			if (!copy_json_quoted_value(cursor, candidate, sizeof(candidate)))
-				continue;
-			if (tag_is_prerelease(cursor) != want_pre)
-				continue;
-			snprintf(tag, taglen, "%s", candidate);
-			return 1;
-		}
-	}
-	return 0;
+	if (nightly)
+		snprintf(url, sizeof(url), "https://api.github.com/repos/%s/releases?per_page=1", UPDATE_REPO);
+	else
+		snprintf(url, sizeof(url), "https://api.github.com/repos/%s/releases/latest", UPDATE_REPO);
+	if (!fetch_text(url, page, sizeof(page), 25L))
+		return 0;
+	cursor = strstr(page, "\"tag_name\"");
+	if (!cursor || !copy_json_quoted_value(cursor, tag, taglen))
+		return 0;
+	if (nightly ? !tag_is_prerelease(cursor) : tag_is_prerelease(cursor))
+		return 0;
+	return 1;
 }
 
 static int fetch_channel_manifest(int nightly, struct manifest *m)
