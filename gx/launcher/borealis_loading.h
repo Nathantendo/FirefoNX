@@ -50,7 +50,7 @@ void gx_borealis_egl_teardown(int on);
 namespace brls {
 class View;
 }
-brls::View* gx_borealis_make_home_header(void);
+brls::View* gx_borealis_make_home_header(bool centered = false);
 void gx_borealis_configure_applet_frame_brand(brls::View* view);
 #endif
 
