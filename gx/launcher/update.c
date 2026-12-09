@@ -224,11 +224,12 @@ static int fetch_manifest(const char *url, struct manifest *m)
 	return parse_manifest_text(data, m);
 }
 
-static int tag_is_prerelease(const char *json, const char *tag_at)
+static int tag_is_prerelease(const char *tag_at)
 {
+	const char *end = strstr(tag_at + 1, "\"tag_name\"");
 	const char *pre = strstr(tag_at, "\"prerelease\"");
 
-	if (!pre || pre - tag_at > 2500)
+	if (!pre || (end && pre >= end))
 		return 0;
 	pre = strchr(pre, ':');
 	if (!pre)
@@ -238,21 +239,28 @@ static int tag_is_prerelease(const char *json, const char *tag_at)
 	return !strncmp(pre, "true", 4);
 }
 
-static int copy_json_string(const char *at, char *out, size_t outlen)
+static int copy_json_quoted_value(const char *at, char *out, size_t outlen)
 {
-	const char *start = strchr(at, '"');
+	const char *start;
 
-	if (!start)
+	if (!at)
 		return 0;
-	for (++start; *start && *start != '"'; start++)
-		if (*start == '\\')
-			start++;
-	const char *end = strchr(start, '"');
-
-	if (!end || (size_t)(end - start) + 1 > outlen)
+	at = strchr(at, ':');
+	if (!at)
 		return 0;
-	memcpy(out, start, (size_t)(end - start));
-	out[end - start] = 0;
+	for (++at; *at == ' ' || *at == '\t'; at++)
+		;
+	if (*at != '"')
+		return 0;
+	for (start = ++at; *at && *at != '"'; at++)
+		if (*at == '\\')
+			at++;
+	if (*at != '"')
+		return 0;
+	if ((size_t)(at - start) + 1 > outlen)
+		return 0;
+	memcpy(out, start, (size_t)(at - start));
+	out[at - start] = 0;
 	return 1;
 }
 
@@ -274,9 +282,9 @@ static int pick_release_tag(int nightly, char *tag, size_t taglen)
 	for (cursor = json; (cursor = strstr(cursor, "\"tag_name\"")); cursor++) {
 		char candidate[64];
 
-		if (!copy_json_string(cursor + 10, candidate, sizeof(candidate)))
+		if (!copy_json_quoted_value(cursor, candidate, sizeof(candidate)))
 			continue;
-		if (tag_is_prerelease(json, cursor) != want_pre)
+		if (tag_is_prerelease(cursor) != want_pre)
 			continue;
 		snprintf(tag, taglen, "%s", candidate);
 		free(json);
@@ -290,12 +298,29 @@ static int fetch_channel_manifest(int nightly, struct manifest *m)
 {
 	char url[384], tag[64];
 
-	if (!nightly)
-		return fetch_manifest(RELEASES "latest/download/manifest.txt", m);
-	if (!pick_release_tag(1, tag, sizeof(tag)))
+	/* Stable and nightly both use the API: /releases/latest/ 404s when every
+	 * GitHub release is a pre-release (FirefoNX CI tags today). */
+	if (!pick_release_tag(nightly, tag, sizeof(tag))) {
+		mutexLock(&lock);
+		snprintf(status.error, sizeof(status.error), nightly ?
+				"No pre-release found on GitHub" :
+				"No stable release yet — switch to Nightly");
+		mutexUnlock(&lock);
 		return 0;
+	}
 	snprintf(url, sizeof(url), RELEASES "download/%s/manifest.txt", tag);
 	return fetch_manifest(url, m);
+}
+
+/* Legacy Ounce releases used download/v<dotted-version>/manifest.txt. */
+static int gx_version_legacy_tag_path(void)
+{
+	for (const char *p = GX_VERSION; *p; p++) {
+		if ((*p >= '0' && *p <= '9') || *p == '.')
+			continue;
+		return 0;
+	}
+	return strchr(GX_VERSION, '.') != NULL;
 }
 
 static const struct entry *find(const struct manifest *m, const char *name)
@@ -447,17 +472,23 @@ static void check(void *unused)
 
 	(void)unused;
 	nightly = gx_launcher_settings()->update_channel == GX_UPDATE_CHANNEL_NIGHTLY;
-	if (net() && fetch_channel_manifest(nightly, &latest) && !strcmp(latest.version, GX_VERSION) &&
-	    !program_differs(&latest))
+	memset(&current, 0, sizeof(current));
+	if (net() && fetch_channel_manifest(nightly, &latest))
 		current = latest;
-	else if (net_ready)
-		fetch_manifest(RELEASES "download/v" GX_VERSION "/manifest.txt", &current);
+	else if (net_ready && !latest.ok && gx_version_legacy_tag_path()) {
+		char url[384];
+
+		snprintf(url, sizeof(url), RELEASES "download/v%s/manifest.txt", GX_VERSION);
+		fetch_manifest(url, &current);
+	}
 
 	/* The image is read through only when a release has one to compare
 	 * it with. */
 	have = latest.ok || current.ok ? file_hash(gx_app_path(UPDATE_IMAGE), sha) :
 					 !access(gx_app_path(UPDATE_IMAGE), F_OK);
 	mutexLock(&lock);
+	if (latest.ok)
+		status.error[0] = 0;
 	status.newer = release_is_newer(&latest);
 	snprintf(status.latest, sizeof(status.latest), "%s", latest.ok ? latest.version : "");
 	snprintf(status.latest_tag, sizeof(status.latest_tag), "%s", latest.ok ? latest.tag : "");
