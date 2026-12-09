@@ -142,7 +142,7 @@ done
 if [ ! -e "$OUT/lkl-nro.o" ] || [ "$LKL/lib/lkl.o" -nt "$OUT/lkl-nro.o" ]; then
 	# Without debug information, and with .rodata writable: the kernel's
 	# holds pointers that are relocated when the NRO is loaded, and the
-	# loader maps read-only data before it relocates (scripts/build-nro.sh).
+	# loader maps read-only data before it relocates (nx .rodata -> .kernel.rodata).
 	${CROSS}objcopy --strip-debug "$LKL/lib/lkl.o" "$OUT/lkl-stripped.o"
 	${CROSS}objcopy --set-section-flags .rodata=alloc,load,contents,data \
 		--rename-section .rodata=.kernel.rodata "$OUT/lkl-stripped.o" "$OUT/lkl-nro.o"

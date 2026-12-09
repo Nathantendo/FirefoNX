@@ -52,14 +52,7 @@ static void oplog(const char *op, void *p)
 
 /* ---------- print / panic ---------- */
 
-/*
- * Regra: SO a thread de display (nx_display_thread, em main.c) chama
- * consoleUpdate(). consoleUpdate submete o framebuffer via libnx e NAO e
- * thread-safe entre threads concorrentes — o print roda em qualquer thread do
- * kernel, entao chamar consoleUpdate aqui (como no v6) causa race na submissao
- * grafica e trava o boot. nx_print apenas escreve no buffer de texto do console
- * (barato, sob mutex) e no log do SD; a thread de display faz o flush.
- */
+/* Do not call consoleUpdate() from here: host_nx owns the display thread flush. */
 static Mutex print_mutex;
 static FILE *boot_log;
 
