@@ -1,7 +1,4 @@
-/*
- * update - new versions of Firefox Ounce from its releases on GitHub. See
- * update.c.
- */
+/* In-app update checks against GitHub releases (see update.c). */
 #ifndef GX_UPDATE_H
 #define GX_UPDATE_H
 

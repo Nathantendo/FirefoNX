@@ -137,33 +137,6 @@ void gx_boot_splash_on_visible_frame(void)
 #define GX_STOCK_MEMORY 1
 #endif
 
-#ifdef __SWITCH2__
-#define JS_FLAGS "--js-flags=--jitless "
-#else
-#define JS_FLAGS "--js-flags=--no-sparkplug "
-#endif
-#define DEFAULT_COMMAND \
-	"-w -b -c3 @chromium-full.ext4 =profile.ext4 -A225,46,1150,80 /usr/lib/chromium/chromium " \
-	"--no-sandbox --single-process --no-zygote --ozone-platform=wayland --user-data-dir=/root/profile " \
-	"--no-first-run --no-default-browser-check --disable-breakpad --disable-crashpad-for-testing " \
-	"--test-type --password-store=basic --disable-background-networking --disable-component-update " \
-	"--disk-cache-size=33554432 --media-cache-size=33554432 --disable-quic --hide-crash-restore-bubble " \
-	"--enable-spatial-navigation --remote-debugging-pipe --disable-blink-features=AutomationControlled " \
-	/* One renderer for every site: in a single process Chromium stops \
-	   (GetProcessHostForSiteInstance) when a site wants one of its own, \
-	   as a download from "Save link as" did. */ \
-	"--disable-site-isolation-trials " \
-	"--disable-features=OptimizationHints,OptimizationGuideModelDownloading,OptimizationGuideOnDeviceModel," \
-	"OnDeviceModelBackgroundDownload,MediaRouter,DialMediaRouteProvider,BackForwardCache " \
-	"--force-gpu-mem-available-mb=128 --force-gpu-mem-discardable-limit-mb=32 " \
-	"--force-max-texture-size=4096 " \
-	/* nouveau's GPU clock drifts: Chromium then sees no frame presented and \
-	   leaves fullscreen after 1.5 s. */ \
-	"--disable-gl-extensions=GL_EXT_disjoint_timer_query,GL_EXT_disjoint_timer_query_webgl2," \
-	"GL_ARB_timer_query,GL_EXT_timer_query " \
-	JS_FLAGS \
-	"--use-gl=angle --use-angle=gles-egl --ignore-gpu-blocklist --disable-gpu-sandbox --in-process-gpu " \
-	"https://www.google.com/"
 /* The kernel's memory holds every file that is not on the root image (its
  * /tmp, a browser's profile and cache) and its network buffers: a browser on
  * a busy site went through 192 MB and the kernel panicked. With a profile
@@ -2874,11 +2847,6 @@ void host_shared_free(int handle)
  * as the browser with --browser. The launcher hands the process back to the
  * Homebrew loader, so its heap is left as the loader gave it. */
 static int browser_mode;
-
-const char *gx_default_command(void)
-{
-	return DEFAULT_COMMAND;
-}
 
 /* What the heap was set to when some memory was left out of it for shared
  * memory (0: none was). */
@@ -9512,7 +9480,7 @@ static void read_commands(void)
 	}
 	if (f)
 		fclose(f);
-	/* No list: Firefox on this product (Chromium default kept for programs.txt). */
+	/* No list: use the launcher default Firefox command line. */
 	if (!command_count) {
 		strcpy(commands[0], gx_launcher_default_browser_command());
 		command_count = 1;

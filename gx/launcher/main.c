@@ -1,5 +1,5 @@
 /*
- * The launcher: what the Firefox Ounce tile opens. A home screen in the manner
+ * Legacy framebuffer launcher (GX_USE_BOREALIS=0). A home screen in the manner
  * of Android's (a clock, a search bar, a row of apps) and the settings; what
  * is chosen becomes the browser's command line, written to launch.txt, and
  * the Homebrew loader is asked to load this same program again, as the
@@ -419,7 +419,7 @@ static int draw_logo(int which, int cx, int cy)
 }
 
 /* The games tried as hosts, with which worked: the project's discussion. */
-#define GAMES_URL "github.com/shodowlo/firefox-ounce/discussions/1"
+#define GAMES_URL "github.com/Nathantendo/FirefoNX/discussions"
 
 #ifdef __SWITCH2__
 #define MKW_PROGRAM 0x0400c3f00006e000ULL
@@ -2125,7 +2125,7 @@ static int activate(void)
 			help_scroll = 0;
 			return NONE;
 		case APP_GITHUB:
-			snprintf(go_url, sizeof(go_url), "https://github.com/shodowlo/firefox-ounce");
+			snprintf(go_url, sizeof(go_url), "https://github.com/Nathantendo/FirefoNX");
 			return GO;
 		case APP_ADDONS:
 			snprintf(go_url, sizeof(go_url), "https://addons.mozilla.org/firefox/extensions/");
@@ -2471,7 +2471,7 @@ int launcher_main(int argc, char **argv)
 	load_logos();
 	framebufferCreate(&fb, nwindowGetDefault(), PW, PH, PIXEL_FORMAT_RGBA_8888, 2);
 	framebufferMakeLinear(&fb);
-	/* The releases of github.com/shodowlo/firefox-ounce (update.c): the
+	/* GitHub release check (update.c): the
 	 * check also finds the image if it is not on the card yet. */
 	if (settings.check_updates)
 		update_check();

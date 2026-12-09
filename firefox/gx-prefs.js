@@ -1,5 +1,5 @@
 // gx: Firefox preferences read at each start from the SD card
-// (sdmc:/switch/chromium-nx/Downloads/gx-prefs.js, see autoconfig/mozilla.cfg).
+// (sdmc:/switch/firefox-nx/Downloads/gx-prefs.js, see autoconfig/mozilla.cfg).
 // 1080p: draw at the screen's scale (gx tells 1.5 with wp_fractional_scale_v1).
 user_pref("widget.wayland.fractional-scale.enabled", true);
 // gx's EGL window surfaces do not keep the last picture: no partial present

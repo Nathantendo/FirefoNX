@@ -1,8 +1,6 @@
 /*
- * The version of Chromium NX: what the launcher shows and compares with the
- * releases on GitHub (gx/launcher/update.c), the NRO's own (build-nx.sh), and
- * the release's tag (scripts/release.py makes v<version>). Three numbers,
- * major.minor.patch: patch for fixes, minor for what is new.
+ * FirefoNX version string: launcher UI, update checks (gx/launcher/update.c),
+ * and the NRO metadata from build-nx.sh / CI.
  */
 #ifndef GX_VERSION
 #define GX_VERSION "0.0.1beta"
