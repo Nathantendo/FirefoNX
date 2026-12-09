@@ -23,6 +23,7 @@ extern "C" {
 #include "../brand.h"
 #include "../paths.h"
 #include "../version.h"
+#include "borealis_handoff.h"
 #include "borealis_loading.h"
 #include "launcher_api.h"
 }
@@ -217,6 +218,9 @@ int ensureBorealisReady(bool boot)
     if (g_borealisInited)
         return 1;
     g_bootMode = boot;
+
+    if (boot)
+        gx_borealis_prepare_browser_boot();
 
     gx_log_boot_step("borealis romfs");
     if (access("romfs:/font/switch_font.ttf", F_OK) != 0 && R_FAILED(romfsInit()))

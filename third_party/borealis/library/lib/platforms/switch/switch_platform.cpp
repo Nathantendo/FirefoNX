@@ -24,6 +24,8 @@
 #include "fmt/format.h"
 
 extern "C" u32 __nx_applet_exit_mode;
+extern "C" void gx_borealis_handoff_note_applet_hook(AppletHookCookie* cookie);
+extern "C" void gx_borealis_handoff_clear_applet_hook(void);
 
 namespace brls
 {
@@ -109,6 +111,7 @@ SwitchPlatform::SwitchPlatform()
     this->imeManager  = new SwitchImeManager();
 
     appletHook(&applet_hook_cookie, on_applet_hook, this);
+    gx_borealis_handoff_note_applet_hook(&applet_hook_cookie);
     appletSetFocusHandlingMode(AppletFocusHandlingMode_NoSuspend);
 }
 
@@ -316,6 +319,7 @@ std::string SwitchPlatform::getHomeDirectory(std::string appName)
 SwitchPlatform::~SwitchPlatform()
 {
     appletUnhook(&applet_hook_cookie);
+    gx_borealis_handoff_clear_applet_hook();
 
     delete this->audioPlayer;
     delete this->inputManager;
