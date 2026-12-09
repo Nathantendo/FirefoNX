@@ -310,7 +310,9 @@ LCFLAGS="-O2 -Wall $ARCH $PLATFORM -I$LIBNX/include -I$PORTLIBS/include -I$PORTL
 # Or UPDATE_SERVER=http://<pc>:<port>/: <server><repository>/releases/, as on
 # GitHub.
 [ -z "${UPDATE_SERVER:-}" ] || LCFLAGS="$LCFLAGS -DUPDATE_SERVER=\"$UPDATE_SERVER\""
-[ -z "${GX_VERSION:-}" ] || LCFLAGS="$LCFLAGS -DGX_VERSION=\"$GX_VERSION\""
+GX_VERSION_DEF=
+[ -z "${GX_VERSION:-}" ] || GX_VERSION_DEF="-DGX_VERSION=\"$GX_VERSION\""
+LCFLAGS="$LCFLAGS $GX_VERSION_DEF"
 LAUNCHER_SRCS="$SRC/launcher/launcher_core.c $SRC/launcher/launcher_bookmarks.c $SRC/launcher/update.c $SRC/launcher/image_fetch.c $OUT/launcher/icon.c"
 if [ "$GX_USE_BOREALIS" = 1 ]; then
 	LCFLAGS="$LCFLAGS -DGX_USE_BOREALIS"
@@ -331,6 +333,7 @@ for f in $LAUNCHER_SRCS; do
 			-I$BRLS/lib/extern/fmt/include \
 			-DGX_USE_BOREALIS -D__GLFW__ -DUSE_GLES2 -DUSE_EGL -DBOREALIS_USE_OPENGL \
 			-DBRLS_RESOURCES=\"romfs:/\" \
+			$GX_VERSION_DEF \
 			-c "$f" -o "$o"
 		;;
 	*)
