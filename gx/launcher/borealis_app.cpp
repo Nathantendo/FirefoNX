@@ -666,6 +666,12 @@ public:
         tabs->addTab("Settings", makeSettingsTab);
         tabs->addTab("About", gx_borealis_make_about_tab);
 
+        /* Root AppletFrame maps B to quit when there is nowhere to pop. Absorb B
+         * here so Browse/Bookmarks/Settings/About do not exit the app (use + or
+         * Settings → Quit). Tab content still handles B to return to the sidebar. */
+        tabs->registerAction(
+            "", brls::BUTTON_B, [](brls::View*) { return true; }, true, false, brls::SOUND_NONE);
+
         gx_borealis_configure_applet_frame_brand(tabs);
         auto* frame = new brls::AppletFrame(tabs);
         gx_borealis_about_set_applet_frame(frame);
