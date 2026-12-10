@@ -8,6 +8,7 @@ set -u
 OUT=/work/firefox-out
 ROOT=$OUT/firefox-root
 IMAGE=$OUT/firefox-full.ext4
+PC_OUT=${PC_OUT:-/work/gx-out}
 QEMU=${QEMU:-qemu-aarch64-static}
 ARM=${ARM:-/usr/lib/aarch64-linux-gnu}
 LD=${LD:-$ARM/ld-linux-aarch64.so.1}
@@ -73,12 +74,22 @@ done <"$L"
 cp -L $LD "$ROOT/lib/ld-linux-aarch64.so.1" || exit 1
 # gx's own EGL/GLES (so firefox draws through the host Wayland compositor on Switch)
 for g in libEGL.so.1 libGLESv2.so.2; do
-  if [ ! -e /work/gx-out/sysroot/lib/$g ]; then
-    echo "missing /work/gx-out/sysroot/lib/$g — run NO_TESTS=1 bash gx/build-pc.sh with Mesa/GLES headers"
+  if [ ! -e "$PC_OUT/sysroot/lib/$g" ]; then
+    echo "missing $PC_OUT/sysroot/lib/$g — run NO_TESTS=1 bash gx/build-pc.sh with Mesa/GLES headers"
     exit 1
   fi
-  cp /work/gx-out/sysroot/lib/$g "$ROOT/lib/" || exit 1
+  cp "$PC_OUT/sysroot/lib/$g" "$ROOT/lib/" || exit 1
 done
+
+# gx guest shims bundled into the root image (/lib).
+echo "== gx guest shims"
+for g in libgxproc.so libgxvideo.so; do
+  [ -e "$PC_OUT/sysroot/lib/$g" ] && cp -Lf "$PC_OUT/sysroot/lib/$g" "$ROOT/lib/"
+done
+[ -e "$ROOT/lib/libgxproc.so" ] || {
+  echo "missing libgxproc.so in $PC_OUT/sysroot/lib (run NO_TESTS=1 bash gx/build-pc.sh)"
+  exit 1
+}
 
 # NSS/NSPR modules Firefox dlopens by basename (bundled names match Debian's).
 echo "== NSS in /lib"

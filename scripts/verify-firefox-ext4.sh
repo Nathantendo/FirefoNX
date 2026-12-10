@@ -21,8 +21,8 @@ SIZE=$(stat -c%s "$IMG")
 }
 
 LIBS=$(debugfs -R "ls -l lib" "$IMG" 2>/dev/null | grep -c '\.so' || true)
-[ "$LIBS" -ge 100 ] || {
-	echo "too few libraries in /lib ($LIBS)"
+[ "$LIBS" -ge 140 ] || {
+	echo "too few libraries in /lib ($LIBS); firefox-ounce ships ~158"
 	exit 1
 }
 
@@ -31,7 +31,7 @@ trap 'rm -f "$TMP"' EXIT
 
 for must in \
 	libEGL.so.1 libGLESv2.so.2 ld-linux-aarch64.so.1 libasound.so.2 \
-	libnss3.so libnspr4.so libsoftokn3.so; do
+	libnss3.so libnspr4.so libsoftokn3.so libgxproc.so libpulse.so.0; do
 	must_path "/lib/$must"
 done
 for must in \

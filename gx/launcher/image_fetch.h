@@ -8,10 +8,9 @@
 
 #include "../brand.h"
 
-#define GX_FIREFOX_EXT4_URL \
-	"https://github.com/Nathantendo/FirefoNX/releases/latest/download/firefox.ext4"
-#define GX_FIREFOX_EXT4_RELEASE_API \
-	"https://api.github.com/repos/Nathantendo/FirefoNX/releases/latest"
+/* Newest GitHub release that ships firefox.ext4 (includes CI prereleases). */
+#define GX_FIREFOX_EXT4_RELEASES_API \
+	"https://api.github.com/repos/Nathantendo/FirefoNX/releases?per_page=8"
 /* Download staging under sdmc:/switch/firefox-nx/tmp before install. */
 #define GX_IMAGE_FETCH_TMP_DIR GX_DEFAULT_DIR "/tmp"
 
