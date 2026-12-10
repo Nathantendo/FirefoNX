@@ -1,5 +1,5 @@
 /*
- * Download firefox.ext4 from FirefoNX releases when missing (same Ounce root image as CI).
+ * Download firefox.ext4 from FirefoNX releases when it is missing on the SD card.
  */
 #ifndef GX_IMAGE_FETCH_H
 #define GX_IMAGE_FETCH_H

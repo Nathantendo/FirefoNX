@@ -107,7 +107,7 @@
                 paddingTop="12" paddingBottom="12" paddingLeft="20" paddingRight="20">
                 <brls:Label width="auto" height="auto" fontSize="20" text="@i18n/menu/home_github" />
                 <brls:Label width="auto" height="auto" fontSize="14" marginTop="2"
-                    textColor="@theme/brls/list/listItem_value_color" text="github.com/shodowlo/firefox-ounce" />
+                    textColor="@theme/brls/list/listItem_value_color" text="github.com/Nathantendo/FirefoNX" />
             </brls:Box>
 
         </brls:Box>

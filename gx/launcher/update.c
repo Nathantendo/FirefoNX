@@ -1,12 +1,12 @@
 /*
- * update - new versions of Firefox Ounce from its releases on GitHub.
+ * update - FirefoNX releases from GitHub (Nathantendo/FirefoNX on Switch 1).
  *
- * Each release (scripts/release.py) has, besides its files, manifest.txt:
+ * Each release ships manifest.txt, for example:
  *
  *	version=0.3.0
- *	tag=v0.3
- *	file=firefox-ounce.nro <size> <sha-256>
- *	file=firefox-full.ext4 <size> <sha-256>
+ *	tag=ci-123
+ *	file=firefox-nx.nro <size> <sha-256>
+ *	file=firefox.ext4 <size> <sha-256>
  *
  * A file it does not know is left alone. The program is replaced where it is
  * and under the name it has (paths.c).
@@ -15,7 +15,7 @@
  * releases/latest/download/<name> to it) and, if that is not this version,
  * this version's own, to know what image goes with this program. The image
  * on the card is known by its SHA-256, worked out once and kept next to it
- * (firefox-full.ext4.sha256, with its size and date), so that 535 MB is not
+ * (firefox.ext4.sha256, with its size and date), so large images are not
  * read at every start. A file is downloaded only when the release's differs
  * from the card's: an update of the program alone does not bring the image
  * again.
@@ -335,17 +335,6 @@ static int fetch_channel_manifest(int nightly, struct manifest *m)
 	return 1;
 }
 
-/* Legacy Ounce releases used download/v<dotted-version>/manifest.txt. */
-static int gx_version_legacy_tag_path(void)
-{
-	for (const char *p = GX_VERSION; *p; p++) {
-		if ((*p >= '0' && *p <= '9') || *p == '.')
-			continue;
-		return 0;
-	}
-	return strchr(GX_VERSION, '.') != NULL;
-}
-
 static const struct entry *find(const struct manifest *m, const char *name)
 {
 	for (int i = 0; m->ok && i < m->count; i++)
@@ -493,12 +482,6 @@ static void check(void *unused)
 	memset(&current, 0, sizeof(current));
 	if (net() && fetch_channel_manifest(nightly, &latest))
 		current = latest;
-	else if (net_ready && !latest.ok && gx_version_legacy_tag_path()) {
-		char url[384];
-
-		snprintf(url, sizeof(url), RELEASES "download/v%s/manifest.txt", GX_VERSION);
-		fetch_manifest(url, &current);
-	}
 
 	/* The image is read through only when a release has one to compare
 	 * it with. */

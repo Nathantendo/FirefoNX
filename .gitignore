@@ -31,11 +31,6 @@ gx/dist-nx2/
 gx/dist-hbl/
 # what scripts/release.py publishes (regenerated)
 gx/dist-release/
-/chromium-nx.nro
-/chromium-nx2.nro
-firefox/www/*.mp4
-firefox/www/*.webm
-
 # images and profiles (cookies, logins), builds, local backups
 *.ext4
 /*.nro

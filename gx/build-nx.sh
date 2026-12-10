@@ -225,10 +225,9 @@ n=$(grep -c '^	{ "' "$OUT/gl_table.c") || true
 echo "$n EGL and GLES functions"
 [ "$n" -gt 0 ] || { echo "no EGL or GLES function found in $GL_NM"; exit 1; }
 
-# The profile's empty image, packed (build-chromium.sh makes it): in the
-# program, which unpacks it next to itself the first time (profile.ext4), so
-# that nothing else has to be on the card.
-[ -e "$PC_OUT/profile.ext4.gz" ] || { echo "run build-chromium.sh first: it makes profile.ext4.gz"; exit 1; }
+# The profile's empty image, packed (scripts/build-switch1.sh can make it with
+# mke2fs): embedded so the first run can unpack profile.ext4 next to the NRO.
+[ -e "$PC_OUT/profile.ext4.gz" ] || { echo "missing $PC_OUT/profile.ext4.gz (see scripts/build-switch1.sh)"; exit 1; }
 python3 - "$PC_OUT/profile.ext4.gz" "$OUT/profile_gz.c" <<'PY'
 import sys
 data = open(sys.argv[1], 'rb').read()
@@ -404,10 +403,8 @@ nacptool --create "$GX_TITLE" "$GX_AUTHOR" "$VERSION" "$OUT/gx.nacp"
 elf2nro "$OUT/gx.elf" "$OUT/$GX_NRO" --nacp="$OUT/gx.nacp" --icon="$SRC/nx/icon.jpg" $NRO_EXTRA
 
 echo "== SD card"
-# Everything is in one folder of the card, sdmc:/switch/firefox-ounce: the
-# program, Firefox's root image, its profile and the log it writes. Started
-# as it is, it runs the launcher; with DEV=1 the folder also gets
-# programs.txt, a menu of what to run, and the test programs build-pc.sh made.
+# SD layout under sdmc:/switch/<GX_SDAPP>/ (program, firefox.ext4, profile, log).
+# With DEV=1 the folder also gets programs.txt and the build-pc guest sysroot.
 APP=$DIST/switch/$GX_SDAPP
 # A log left there from the console is put aside first: all of this is made anew.
 for log in "$APP"/*.log; do
@@ -415,8 +412,7 @@ for log in "$APP"/*.log; do
 done
 rm -rf "$DIST"
 mkdir -p "$APP"
-# The tile opens firefox-ounce.nro: the launcher, then the browser. It may be
-# renamed and the folder moved (paths.c).
+# The homebrew tile runs the NRO (launcher, then browser). paths.c tracks renames.
 cp "$OUT/$GX_NRO" "$APP/$GX_NRO"
 if [ -n "${DEV:-}" ]; then
 	[ -e "$PC_SYSROOT/bin/hello" ] ||

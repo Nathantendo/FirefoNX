@@ -8,7 +8,7 @@
 #     restores the legacy framebuffer launcher)
 #   - LKL kernel built: bash gx/build-lkl.sh (Debian aarch64 cross tools)
 #   - PC guest stubs: NO_TESTS=1 bash gx/build-pc.sh
-#   - profile.ext4.gz in $PC_OUT (from build-chromium.sh or mke2fs; see below)
+#   - profile.ext4.gz in $PC_OUT (created below with mke2fs if missing)
 #
 # In Docker (recommended upstream):
 #   docker run -d --name lkl-gx-nx -v <repo>:/project -v lklwork:/work \
