@@ -2,7 +2,7 @@
 
 **FirefoNX** is Firefox on the Nintendo Switch (LKL in an `.nro`, then a cross-built Firefox guest). Fork of [Firefox Ounce](https://github.com/shodowlo/firefox-ounce) for the original Switch. Install and builds: [README.md](README.md).
 
-Keep changes small. Do not edit `third_party/` unless you have to — launcher assets go in `gx/launcher/borealis_resources/`. Do not commit images or build output (`profile.ext4`, `firefox.ext4`, `gx/dist-nx/`).
+In most scenarios, changes should be as small as possible, but for more complex issues, larger changes are permitted as long as the code is efficient. Do not edit `third_party/` unless you have to — launcher assets go in `gx/launcher/borealis_resources/`. Do not commit images or build output (`profile.ext4`, `firefox.ext4`, `gx/dist-nx/`).
 
 ## Codebase
 
