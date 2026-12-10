@@ -297,18 +297,19 @@ jobs:
           } > release/RELEASE_NOTES.md
 
       - name: Upload CI pre-release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ steps.ci_tag.outputs.tag }}
-          name: ${{ steps.release_meta.outputs.title }}
-          prerelease: true
-          make_latest: false
-          body_path: release/RELEASE_NOTES.md
-          files: |
-            release/firefox-nx.nro
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bash scripts/ci-github-release-upload.sh \
+            "${{ steps.ci_tag.outputs.tag }}" \
+            "${{ steps.release_meta.outputs.title }}" \
+            "${{ github.sha }}" \
+            release/RELEASE_NOTES.md \
+            1 \
+            release/manifest.txt \
+            release/SHA256SUMS \
+            release/firefox-nx.nro \
             release/firefox.ext4
-            release/manifest.txt
-            release/SHA256SUMS
 
   github-release:
     name: Publish version release
@@ -374,14 +375,16 @@ jobs:
           } > release/RELEASE_NOTES.md
 
       - name: Upload to GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ github.ref_name }}
-          name: ${{ steps.release_meta.outputs.title }}
-          prerelease: false
-          body_path: release/RELEASE_NOTES.md
-          files: |
-            release/firefox-nx.nro
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bash scripts/ci-github-release-upload.sh \
+            "${{ github.ref_name }}" \
+            "${{ steps.release_meta.outputs.title }}" \
+            "${{ github.sha }}" \
+            release/RELEASE_NOTES.md \
+            0 \
+            release/manifest.txt \
+            release/SHA256SUMS \
+            release/firefox-nx.nro \
             release/firefox.ext4
-            release/manifest.txt
-            release/SHA256SUMS
