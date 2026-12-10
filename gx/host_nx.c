@@ -11307,6 +11307,18 @@ int main(int argc, char **argv)
 		gx_log_boot_begin("launcher");
 		return launcher_main(argc, argv);
 	}
+#if defined(GX_STOCK_MEMORY) && !defined(GX_RO_MEMORY)
+	/* Before Borealis, pad setup, or any host thread: libnx stacks land
+	 * anywhere in the stack region; reserving the images' window first
+	 * matches firefox-ounce/chromium-nx and avoids faults when LKL maps the
+	 * ext4 root and Firefox's libraries. */
+	images_reserve();
+	gx_log_boot_step("images_reserve");
+#ifdef GX_USE_BOREALIS
+	boot_list_progress(3, "Memory layout");
+#endif
+#endif
+	(void)gx_image_path();
 	mkdir(gx_app_dir(), 0777);
 	gx_log_boot_begin("browser start");
 	read_commands();
@@ -11381,14 +11393,6 @@ int main(int argc, char **argv)
 	}
 	consoleClear();
 	printf(GX_BRAND_NAME "\n\nLoading Firefox…\n\nLog: %s\n\n", gx_app_path(GX_LOG));
-#endif
-#if defined(GX_STOCK_MEMORY) && !defined(GX_RO_MEMORY)
-	/* Before guest threads: stacks must not land in the images' window. */
-	images_reserve();
-	gx_log_boot_step("images_reserve");
-#ifdef GX_USE_BOREALIS
-	boot_list_progress(3, "Memory layout");
-#endif
 #endif
 #ifdef __SWITCH2__
 	memory_report("at the start");   /* what leaving compares with */
