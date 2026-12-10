@@ -139,28 +139,87 @@ static int parse_release_notes_sha256(const char *text, char out[65])
 	return 0;
 }
 
-static int fetch_expected_sha256(char out[65])
+static int json_unquote(const char **pp, char *out, size_t out_len)
 {
-	char data[65536];
+	const char *p = *pp;
+
+	if (!p || *p != '"')
+		return 0;
+	for (p++; *p && *p != '"'; p++) {
+		size_t n = strlen(out);
+
+		if (n + 1 >= out_len)
+			return 0;
+		if (*p == '\\' && p[1]) {
+			out[n] = *++p;
+			out[n + 1] = 0;
+		} else {
+			out[n] = *p;
+			out[n + 1] = 0;
+		}
+	}
+	if (*p != '"')
+		return 0;
+	*pp = p + 1;
+	return out[0] != 0;
+}
+
+/* CI builds are prereleases: /releases/latest is empty; walk the list instead. */
+static int fetch_ext4_release(char *url, size_t url_len, char sha_out[65])
+{
+	char data[65536], asset_name[48], body[8192];
 	struct text_buf t = { data, 0, sizeof(data) };
+	const char *tag;
 	CURL *c;
 	CURLcode rc;
 
-	out[0] = 0;
+	sha_out[0] = url[0] = 0;
 	if (!net_up())
 		return 0;
-	c = easy(GX_FIREFOX_EXT4_RELEASE_API);
+	snprintf(asset_name, sizeof(asset_name), "\"name\": \"%s\"", GX_IMAGE);
+	c = easy(GX_FIREFOX_EXT4_RELEASES_API);
 	if (!c)
 		return 0;
-	curl_easy_setopt(c, CURLOPT_TIMEOUT, 30L);
+	curl_easy_setopt(c, CURLOPT_TIMEOUT, 45L);
 	curl_easy_setopt(c, CURLOPT_WRITEFUNCTION, to_text_buf);
 	curl_easy_setopt(c, CURLOPT_WRITEDATA, &t);
 	curl_easy_setopt(c, CURLOPT_ACCEPT_ENCODING, "");
 	rc = curl_easy_perform(c);
 	curl_easy_cleanup(c);
-	if (rc != CURLE_OK)
+	if (rc != CURLE_OK || !data[0])
 		return 0;
-	return parse_release_notes_sha256(data, out);
+
+	for (tag = strstr(data, "\"tag_name\""); tag; tag = strstr(tag + 10, "\"tag_name\"")) {
+		const char *next = strstr(tag + 10, "\"tag_name\"");
+		const char *asset = tag;
+		const char *body_key = strstr(tag, "\"body\":");
+		const char *url_key;
+		const char *q;
+
+		if (next && body_key && body_key >= next)
+			body_key = NULL;
+		while (asset && (!next || asset < next)) {
+			asset = strstr(asset, asset_name);
+			if (!asset || (next && asset >= next))
+				break;
+			url_key = strstr(asset, "\"browser_download_url\":");
+			if (!url_key || url_key - asset > 2048)
+				break;
+			q = strchr(url_key + 24, '"');
+			if (!q || !json_unquote(&q, url, url_len))
+				break;
+			body[0] = 0;
+			if (body_key) {
+				q = strchr(body_key + 7, '"');
+				if (q)
+					(void)json_unquote(&q, body, sizeof(body));
+			}
+			if (!parse_release_notes_sha256(body, sha_out) && !parse_release_notes_sha256(data, sha_out))
+				sha_out[0] = 0;
+			return sha_out[0] != 0;
+		}
+	}
+	return 0;
 }
 
 static int hash_file(const char *path, char out[65])
@@ -260,6 +319,7 @@ static void worker_main(void *unused)
 	char staging[FS_MAX_PATH];
 	char part[FS_MAX_PATH + 16];
 	char expected[65];
+	char download[512];
 	struct stat sb;
 	uint64_t resumed = 0;
 	CURLcode rc = CURLE_OK;
@@ -287,15 +347,15 @@ static void worker_main(void *unused)
 		return;
 	}
 
-	if (!fetch_expected_sha256(expected)) {
-		set_failed("Could not read SHA-256 from release notes");
+	if (!fetch_ext4_release(download, sizeof(download), expected)) {
+		set_failed("Could not find firefox.ext4 on GitHub");
 		return;
 	}
 
 	if (!stat(part, &sb))
 		resumed = (uint64_t)sb.st_size;
 
-	c = easy(GX_FIREFOX_EXT4_URL);
+	c = easy(download);
 	if (!c) {
 		set_failed("Cannot start download");
 		return;

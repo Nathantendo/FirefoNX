@@ -26,6 +26,9 @@ install_deps() {
 	run apt-get install -y --no-install-recommends \
 		qemu-user-static e2fsprogs gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu \
 		firefox-esr:arm64 libnss3:arm64 \
+		libpulse0:arm64 libasound2:arm64 libicu72:arm64 \
+		libopus0:arm64 libmpg123-0:arm64 libmp3lame0:arm64 libogg0:arm64 \
+		libflac12:arm64 libcups2:arm64 libavahi-client3:arm64 \
 		libxkbcommon-tools xkb-data \
 		fonts-dejavu-core fonts-droid-fallback fonts-noto-color-emoji \
 		glib2.0-bin libavcodec-dev:arm64 libavutil-dev:arm64
@@ -55,6 +58,7 @@ if [ ! -x /usr/lib/firefox-esr/firefox-esr ] && [ ! -e /usr/lib/aarch64-linux-gn
 fi
 
 export SRC="$ROOT/gx"
+export PC_OUT
 bash "$ROOT/firefox/build-firefox.sh"
 
 IMAGE=/work/firefox-out/firefox-full.ext4
