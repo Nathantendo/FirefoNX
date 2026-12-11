@@ -13,14 +13,12 @@
 #include "../paths.h"
 #include "../version.h"
 #include "image_fetch.h"
-#include "launcher_net.h"
-#include "update.h"
 
 static Mutex lock;
 static int lock_ready;
 static struct gx_image_fetch_status st;
 static Thread worker;
-static int worker_on;
+static int worker_on, net_ready;
 static volatile int cancel_wanted;
 
 static void lock_init_once(void)
@@ -33,7 +31,14 @@ static void lock_init_once(void)
 
 static int net_up(void)
 {
-	return gx_launcher_net_init();
+	if (!net_ready) {
+		if (R_FAILED(socketInitializeDefault()))
+			return 0;
+		if (curl_global_init(CURL_GLOBAL_DEFAULT) != CURLE_OK)
+			return 0;
+		net_ready = 1;
+	}
+	return 1;
 }
 
 void gx_image_fetch_status(struct gx_image_fetch_status *out)
@@ -159,67 +164,6 @@ static int json_unquote(const char **pp, char *out, size_t out_len)
 	return out[0] != 0;
 }
 
-static int copy_json_quoted_value(const char *at, char *out, size_t outlen)
-{
-	const char *start;
-
-	if (!at)
-		return 0;
-	at = strchr(at, ':');
-	if (!at)
-		return 0;
-	for (++at; *at == ' ' || *at == '\t'; at++)
-		;
-	if (*at != '"')
-		return 0;
-	for (start = ++at; *at && *at != '"'; at++)
-		if (*at == '\\')
-			at++;
-	if (*at != '"')
-		return 0;
-	if ((size_t)(at - start) + 1 > outlen)
-		return 0;
-	memcpy(out, start, (size_t)(at - start));
-	out[at - start] = 0;
-	return 1;
-}
-
-static int sha_ext4_from_manifest(const char *tag, char sha_out[65])
-{
-	char url[384], data[768];
-	struct text_buf t = { data, 0, sizeof(data) };
-	CURL *c;
-	CURLcode rc;
-	const char *line;
-
-	sha_out[0] = 0;
-	if (!tag || !tag[0])
-		return 0;
-	snprintf(url, sizeof(url), "https://github.com/%s/releases/download/%s/manifest.txt", UPDATE_REPO, tag);
-	c = easy(url);
-	if (!c)
-		return 0;
-	curl_easy_setopt(c, CURLOPT_TIMEOUT, 30L);
-	curl_easy_setopt(c, CURLOPT_WRITEFUNCTION, to_text_buf);
-	curl_easy_setopt(c, CURLOPT_WRITEDATA, &t);
-	rc = curl_easy_perform(c);
-	curl_easy_cleanup(c);
-	if (rc != CURLE_OK)
-		return 0;
-	for (line = strtok(data, "\r\n"); line; line = strtok(NULL, "\r\n")) {
-		unsigned long long size;
-		char name[64];
-
-		if (strncmp(line, "file=", 5))
-			continue;
-		if (sscanf(line + 5, "%63s %llu %64s", name, &size, sha_out) == 3 && !strcmp(name, GX_IMAGE) &&
-		    strlen(sha_out) == 64)
-			return 1;
-	}
-	sha_out[0] = 0;
-	return 0;
-}
-
 /* CI builds are prereleases: /releases/latest is empty; walk the list instead. */
 static int fetch_ext4_release(char *url, size_t url_len, char sha_out[65])
 {
@@ -251,10 +195,7 @@ static int fetch_ext4_release(char *url, size_t url_len, char sha_out[65])
 		const char *body_key = strstr(tag, "\"body\":");
 		const char *url_key;
 		const char *q;
-		char release_tag[64];
 
-		if (!copy_json_quoted_value(tag, release_tag, sizeof(release_tag)))
-			continue;
 		if (next && body_key && body_key >= next)
 			body_key = NULL;
 		while (asset && (!next || asset < next)) {
@@ -273,9 +214,9 @@ static int fetch_ext4_release(char *url, size_t url_len, char sha_out[65])
 				if (q)
 					(void)json_unquote(&q, body, sizeof(body));
 			}
-			if (!parse_release_notes_sha256(body, sha_out) && !sha_ext4_from_manifest(release_tag, sha_out))
+			if (!parse_release_notes_sha256(body, sha_out) && !parse_release_notes_sha256(data, sha_out))
 				sha_out[0] = 0;
-			return url[0] != 0;
+			return sha_out[0] != 0;
 		}
 	}
 	return 0;
@@ -478,7 +419,7 @@ static void worker_main(void *unused)
 			set_failed(__atomic_load_n(&cancel_wanted, __ATOMIC_SEQ_CST) ? "Download cancelled" : "Could not verify download");
 			return;
 		}
-		if (expected[0] && memcmp(got, expected, 64)) {
+		if (memcmp(got, expected, 64)) {
 			remove(staging);
 			set_failed("Download failed SHA-256 check");
 			return;
@@ -578,5 +519,9 @@ void gx_image_fetch_shutdown(void)
 	mutexLock(&lock);
 	memset(&st, 0, sizeof(st));
 	mutexUnlock(&lock);
-	gx_launcher_net_shutdown();
+	if (net_ready) {
+		curl_global_cleanup();
+		socketExit();
+		net_ready = 0;
+	}
 }
