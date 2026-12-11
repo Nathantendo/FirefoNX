@@ -6401,9 +6401,9 @@ struct image {
 	FILE *file;
 	Mutex lock;
 	int written;       /* since it was last committed to the card */
-	/* The root, which is only read, is read with the file system's own
-	 * calls: no stdio buffer to copy through and to seek in, and no lock,
-	 * so that the kernel's requests do not wait on each other. */
+	/* The root, which is only read, uses fsFileRead (not stdio). One FsFile
+	 * must not be read concurrently from Horizon's FS service (virtio-blk
+	 * uses two worker threads); direct reads take image->lock too. */
 	FsFile direct;
 	int has_direct;
 };
@@ -6435,6 +6435,20 @@ static int image_capacity(struct lkl_disk disk, unsigned long long *res)
 	struct image *image = disk.handle;
 
 	mutexLock(&image->lock);
+	if (image->has_direct) {
+		s64 sz = 0;
+		Result rc = fsFileGetSize(&image->direct, &sz);
+
+		mutexUnlock(&image->lock);
+		if (R_FAILED(rc))
+			return -1;
+		*res = (unsigned long long)sz;
+		return 0;
+	}
+	if (!image->file) {
+		mutexUnlock(&image->lock);
+		return -1;
+	}
 	fseeko(image->file, 0, SEEK_END);
 	*res = ftello(image->file);
 	mutexUnlock(&image->lock);
@@ -6483,6 +6497,7 @@ static int image_request(struct lkl_disk disk, struct lkl_blk_req *req)
 		size_t total = 0;
 		u8 *bounce = NULL;
 
+		mutexLock(&image->lock);
 		/* One read for the request: its pieces are pages, and a read of
 		 * the file system each was a request to its process each (256
 		 * for a megabyte of a library). Into a buffer of ours, then
@@ -6507,6 +6522,7 @@ static int image_request(struct lkl_disk disk, struct lkl_blk_req *req)
 			__atomic_add_fetch(&disk_read_ns, host_now_ns() - t0, __ATOMIC_RELAXED);
 			__atomic_add_fetch(&disk_read_requests, 1, __ATOMIC_RELAXED);
 			__atomic_add_fetch(&disk_read_pieces, (u64)req->count, __ATOMIC_RELAXED);
+			mutexUnlock(&image->lock);
 			return status;
 		}
 		__atomic_add_fetch(&disk_read_requests, 1, __ATOMIC_RELAXED);
@@ -6522,6 +6538,7 @@ static int image_request(struct lkl_disk disk, struct lkl_blk_req *req)
 			__atomic_add_fetch(&disk_read_bytes, done, __ATOMIC_RELAXED);
 		}
 		__atomic_add_fetch(&disk_read_ns, host_now_ns() - t0, __ATOMIC_RELAXED);
+		mutexUnlock(&image->lock);
 		return status;
 	}
 	mutexLock(&image->lock);
@@ -7168,12 +7185,16 @@ static void unlock_profile(void)
 static int image_direct_read(uint64_t off, void *buf, size_t len)
 {
 	u64 got = 0;
+	Result rc;
 
 	if (!root_image.has_direct)
 		return -1;
 	if (!len)
 		return 0;
-	return R_FAILED(fs_file_read_tls(&root_image.direct, off, buf, len, &got)) || got != len ? -1 : 0;
+	mutexLock(&root_image.lock);
+	rc = fs_file_read_tls(&root_image.direct, off, buf, len, &got);
+	mutexUnlock(&root_image.lock);
+	return R_FAILED(rc) || got != len ? -1 : 0;
 }
 
 /* Under the name LKL's disk code looks for its default operations. */
@@ -9890,8 +9911,11 @@ static void run(void *arg)
 			if (sd && R_SUCCEEDED(fsFsOpenFile(sd, open_path + strlen("sdmc:"), FsOpenMode_Read,
 							   &root_image.direct)))
 				root_image.has_direct = 1;
-			/* The SD card is slow by small pieces. */
-			setvbuf(root_image.file, NULL, _IOFBF, 1 << 20);
+			if (root_image.has_direct) {
+				fclose(root_image.file);
+				root_image.file = NULL;
+			} else
+				setvbuf(root_image.file, NULL, _IOFBF, 1 << 20);
 			gx_log_boot_step("root image disk add");
 			disk_id = lkl_disk_add(&root_disk);
 		}
