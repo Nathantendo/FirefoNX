@@ -2362,67 +2362,24 @@ static u64 largest_free(u64 start, u64 size, u64 margin, u64 *out)
  * clear of it after. */
 static u64 images_run;   /* the largest free run there was, for the log */
 
-#define IMAGE_PIECES 8
-static struct span image_pieces[IMAGE_PIECES];
-static int image_piece_count;
-
-/*
- * The window goes over what the loader has in the region, which is a hole in
- * it (host_reserved_hole()). Its largest free run alone was 470 MB, 1058 MB or
- * 1406 MB from one start to the next, as that thing lies, and with less than
- * a browser's four processes need, a tab found no room for its libraries. What
- * is left at the end of the region is for the threads' stacks.
- */
 static void images_reserve(void)
 {
-	u64 stack = 0, stack_size = 0, addr, end, total = 0, want;
-	struct span runs[IMAGE_PIECES];
-	int count = 0;
+	u64 stack = 0, stack_size = 0, size;
 
 	if (image_hi)
 		return;
 	svcGetInfo(&stack, InfoType_StackRegionAddress, CUR_PROCESS_HANDLE, 0);
 	svcGetInfo(&stack_size, InfoType_StackRegionSize, CUR_PROCESS_HANDLE, 0);
-	end = stack + stack_size;
-	for (addr = stack; addr < end && count < IMAGE_PIECES;) {
-		MemoryInfo mi = { 0 };
-		u32 pi;
-
-		if (R_FAILED(svcQueryMemory(&mi, &pi, addr)) || !mi.size)
-			break;
-		if (mi.type == MemType_Unmapped) {
-			u64 lo = ((mi.addr < stack ? stack : mi.addr) + 0x1fffff) & ~0x1fffffUL;
-			u64 hi = (mi.addr + mi.size < end ? mi.addr + mi.size : end) & ~0x1fffffUL;
-
-			if (hi > lo && hi - lo >= (16UL << 20)) {
-				runs[count].start = lo;
-				runs[count].end = hi;
-				total += hi - lo;
-				count++;
-			}
-		}
-		addr = mi.addr + mi.size;
-	}
-	images_run = total;
-	want = total > STACKS_LEFT ? total - STACKS_LEFT : 0;
-	if (want > IMAGE_WINDOW)
-		want = IMAGE_WINDOW;
-	want &= ~0x1fffffUL;
-	if (want < (256UL << 20))
+	images_run = largest_free(stack, stack_size, 0, &image_lo);
+	size = images_run > STACKS_LEFT ? (images_run - STACKS_LEFT) & ~0x1fffffUL : 0;
+	if (size > IMAGE_WINDOW)
+		size = IMAGE_WINDOW;
+	if (size < (256UL << 20))
 		return;
+	image_hi = image_lo + size;
 	virtmemLock();
-	for (int i = 0; i < count && want; i++) {
-		u64 take = runs[i].end - runs[i].start < want ? runs[i].end - runs[i].start : want;
-
-		image_pieces[image_piece_count].start = runs[i].start;
-		image_pieces[image_piece_count].end = runs[i].start + take;
-		image_piece_count++;
-		virtmemAddReservation((void *)runs[i].start, take);
-		want -= take;
-	}
+	virtmemAddReservation((void *)image_lo, size);
 	virtmemUnlock();
-	image_lo = image_pieces[0].start;
-	image_hi = image_pieces[image_piece_count - 1].end;
 }
 
 #ifdef GX_RO_MEMORY
@@ -2579,16 +2536,12 @@ void *host_reserve(size_t *len)
 			 (unsigned long)(run >> 20));
 		return NULL;
 	}
-	/* The window: both, and what is between their pieces is a hole. */
-	span_count = 0;
-	if (alias_lo < image_lo)
-		spans[span_count++] = (struct span){ alias_lo, alias_hi };
-	for (int i = 0; i < image_piece_count; i++)
-		spans[span_count++] = image_pieces[i];
-	if (alias_lo > image_lo)
-		spans[span_count++] = (struct span){ alias_lo, alias_hi };
+	/* The window: both, and what is between them is a hole. */
+	span_count = 2;
+	spans[image_lo < alias_lo ? 0 : 1] = (struct span){ image_lo, image_hi };
+	spans[image_lo < alias_lo ? 1 : 0] = (struct span){ alias_lo, alias_hi };
 	window_start = spans[0].start;
-	window_end = spans[span_count - 1].end;
+	window_end = spans[1].end;
 	if (window_end - window_start > *len) {
 		host_log("gx: the stack and alias regions are %lu GB apart, more than the arena's %lu GB\n",
 			 (unsigned long)((window_end - window_start) >> 30), (unsigned long)(*len >> 30));
@@ -6464,6 +6417,19 @@ static int profile_mounted;
  * kernel's lock, which did not exist yet). */
 static volatile int kernel_running;
 
+/* fsFileRead from virtio-blk worker threads: save the TLS service message
+ * slot (same as image_direct_read), or a fault mid-call corrupts it. */
+static Result fs_file_read_tls(FsFile *f, u64 off, void *buf, size_t len, u64 *out)
+{
+	u8 message[0x100];
+	Result rc;
+
+	memcpy(message, armGetTls(), sizeof(message));
+	rc = fsFileRead(f, off, buf, len, FsReadOption_None, out);
+	memcpy(armGetTls(), message, sizeof(message));
+	return rc;
+}
+
 static int image_capacity(struct lkl_disk disk, unsigned long long *res)
 {
 	struct image *image = disk.handle;
@@ -6529,7 +6495,7 @@ static int image_request(struct lkl_disk disk, struct lkl_blk_req *req)
 			u64 done = 0;
 			size_t at_piece = 0;
 
-			if (R_FAILED(fsFileRead(&image->direct, at, bounce, total, FsReadOption_None, &done)) ||
+			if (R_FAILED(fs_file_read_tls(&image->direct, at, bounce, total, &done)) ||
 			    done != total)
 				status = LKL_DEV_BLK_STATUS_IOERR;
 			for (int i = 0; i < req->count && status == LKL_DEV_BLK_STATUS_OK; i++) {
@@ -6549,8 +6515,8 @@ static int image_request(struct lkl_disk disk, struct lkl_blk_req *req)
 			u64 done = 0;
 			size_t len = req->buf[i].iov_len;
 
-			if (R_FAILED(fsFileRead(&image->direct, at, req->buf[i].iov_base, len,
-						FsReadOption_None, &done)) || done != len)
+			if (R_FAILED(fs_file_read_tls(&image->direct, at, req->buf[i].iov_base, len, &done)) ||
+			    done != len)
 				status = LKL_DEV_BLK_STATUS_IOERR;
 			at += len;
 			__atomic_add_fetch(&disk_read_bytes, done, __ATOMIC_RELAXED);
@@ -7207,16 +7173,7 @@ static int image_direct_read(uint64_t off, void *buf, size_t len)
 		return -1;
 	if (!len)
 		return 0;
-	/* The thread may have been stopped by a fault while it made up a
-	 * message to a service of the system, in the one place a thread has
-	 * for those, which this read uses too: as it was after. */
-	u8 message[0x100];
-	Result rc;
-
-	memcpy(message, armGetTls(), sizeof(message));
-	rc = fsFileRead(&root_image.direct, (s64)off, buf, len, FsReadOption_None, &got);
-	memcpy(armGetTls(), message, sizeof(message));
-	return R_FAILED(rc) || got != len ? -1 : 0;
+	return R_FAILED(fs_file_read_tls(&root_image.direct, off, buf, len, &got)) || got != len ? -1 : 0;
 }
 
 /* Under the name LKL's disk code looks for its default operations. */
@@ -11398,15 +11355,13 @@ int main(int argc, char **argv)
 	memory_report("at the start");   /* what leaving compares with */
 #if defined(GX_STOCK_MEMORY) && !defined(GX_RO_MEMORY)
 	{
-		u64 stack = 0, stack_size = 0, window = 0;
+		u64 stack = 0, stack_size = 0;
 
 		svcGetInfo(&stack, InfoType_StackRegionAddress, CUR_PROCESS_HANDLE, 0);
 		svcGetInfo(&stack_size, InfoType_StackRegionSize, CUR_PROCESS_HANDLE, 0);
-		for (int i = 0; i < image_piece_count; i++)
-			window += image_pieces[i].end - image_pieces[i].start;
-		host_log("gx: stack region %lu MB, %lu MB of it free; the images' window %lu MB in %d pieces\n",
+		host_log("gx: stack region %lu MB, %lu MB of it free in one run; the images' window %lu MB\n",
 			 (unsigned long)(stack_size >> 20), (unsigned long)(images_run >> 20),
-			 (unsigned long)(window >> 20), image_piece_count);
+			 (unsigned long)((image_hi - image_lo) >> 20));
 	}
 #endif
 #endif
