@@ -40,7 +40,6 @@
 #include <dirent.h>
 #include "image_fetch.h"
 #include "launcher_api.h"
-#include "launcher_net.h"
 #include "update.h"
 #include "../version.h"
 
@@ -55,7 +54,7 @@
 #endif
 #define RELEASES UPDATE_RELEASES
 #define MAX_FILES 8
-#define RELEASES_JSON_PAGE (64 * 1024)
+#define RELEASES_JSON_PAGE (12 * 1024)
 
 struct entry {
 	char name[64];
@@ -74,7 +73,7 @@ static Mutex lock;
 static struct update_status status;
 static struct manifest latest, current;
 static Thread worker;
-static int worker_started, cancel_wanted;
+static int worker_started, cancel_wanted, net_ready;
 static uint64_t done_before;   /* bytes of the files already downloaded, this time */
 
 static void set_state(int state)
@@ -106,7 +105,13 @@ void update_cancel(void)
 
 static int net(void)
 {
-	return gx_launcher_net_init();
+	if (!net_ready) {
+		if (R_FAILED(socketInitializeDefault()))
+			return 0;
+		curl_global_init(CURL_GLOBAL_DEFAULT);
+		net_ready = 1;
+	}
+	return 1;
 }
 
 static CURL *easy(const char *url)
@@ -120,7 +125,6 @@ static CURL *easy(const char *url)
 	curl_easy_setopt(c, CURLOPT_USERAGENT, GX_PKG_SLUG "/" GX_VERSION);
 	curl_easy_setopt(c, CURLOPT_FAILONERROR, 1L);
 	curl_easy_setopt(c, CURLOPT_CONNECTTIMEOUT, 8L);
-	curl_easy_setopt(c, CURLOPT_ACCEPT_ENCODING, "");
 	return c;
 }
 
@@ -260,31 +264,24 @@ static int copy_json_quoted_value(const char *at, char *out, size_t outlen)
 	return 1;
 }
 
-/* Walk /releases (CI tags are prereleases; /releases/latest 404s until a v* ship). */
+/* One GitHub API response: newest prerelease (nightly) or latest stable release. */
 static int pick_release_tag(int nightly, char *tag, size_t taglen)
 {
 	char url[220], page[RELEASES_JSON_PAGE];
 	const char *cursor;
 
-	snprintf(url, sizeof(url), "https://api.github.com/repos/%s/releases?per_page=30", UPDATE_REPO);
+	if (nightly)
+		snprintf(url, sizeof(url), "https://api.github.com/repos/%s/releases?per_page=1", UPDATE_REPO);
+	else
+		snprintf(url, sizeof(url), "https://api.github.com/repos/%s/releases/latest", UPDATE_REPO);
 	if (!fetch_text(url, page, sizeof(page), 25L))
 		return 0;
-	for (cursor = strstr(page, "\"tag_name\""); cursor; cursor = strstr(cursor + 10, "\"tag_name\"")) {
-		int pre = tag_is_prerelease(cursor);
-
-		if (!copy_json_quoted_value(cursor, tag, taglen))
-			continue;
-		if (nightly) {
-			if (!pre || strncmp(tag, "ci-", 3))
-				continue;
-		} else if (tag[0] == 'v') {
-			if (pre)
-				continue;
-		} else if (strncmp(tag, "ci-", 3) || !pre)
-			continue;
-		return 1;
-	}
-	return 0;
+	cursor = strstr(page, "\"tag_name\"");
+	if (!cursor || !copy_json_quoted_value(cursor, tag, taglen))
+		return 0;
+	if (nightly ? !tag_is_prerelease(cursor) : tag_is_prerelease(cursor))
+		return 0;
+	return 1;
 }
 
 static int tag_matches_channel(int nightly, const char *tag)
@@ -294,9 +291,7 @@ static int tag_matches_channel(int nightly, const char *tag)
 #ifndef __SWITCH2__
 	if (nightly)
 		return !strncmp(tag, "ci-", 3);
-	if (tag[0] == 'v')
-		return 1;
-	return !strncmp(tag, "ci-", 3);
+	return tag[0] == 'v';
 #else
 	(void)nightly;
 	return tag[0] == 'v';
@@ -498,7 +493,7 @@ static void check(void *unused)
 	memset(&current, 0, sizeof(current));
 	if (net() && fetch_channel_manifest(nightly, &latest))
 		current = latest;
-	else if (!latest.ok && gx_version_legacy_tag_path()) {
+	else if (net_ready && !latest.ok && gx_version_legacy_tag_path()) {
 		char url[384];
 
 		snprintf(url, sizeof(url), RELEASES "download/v%s/manifest.txt", GX_VERSION);
@@ -797,5 +792,9 @@ void update_exit(void)
 		threadClose(&worker);
 		worker_started = 0;
 	}
-	gx_launcher_net_shutdown();
+	if (net_ready) {
+		curl_global_cleanup();
+		socketExit();
+		net_ready = 0;
+	}
 }
