@@ -4,6 +4,10 @@
 
 In most scenarios, changes should be as small as possible, but for more complex issues, larger changes are permitted as long as the code is efficient. Do not edit `third_party/` unless you have to — launcher assets go in `gx/launcher/borealis_resources/`. Do not commit images or build output (`profile.ext4`, `firefox.ext4`, `gx/dist-nx/`).
 
+## Changes
+
+When making changes to the codebase, always create a feature/bugfix, etc. branch and open a pull request once the changes are ready. Do NOT merge changes straight into main.
+
 ## Codebase
 
 Almost everything lives under **`gx/`**:
