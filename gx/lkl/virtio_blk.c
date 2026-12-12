@@ -70,7 +70,7 @@ static void blk_do(struct virtio_dev *dev, struct virtio_req *req)
 }
 
 /* The requests waiting for a thread, first in first out, and the threads. */
-#define BLK_THREADS 2
+int lkl_blk_thread_count;
 
 struct blk_job {
 	struct virtio_dev *dev;
@@ -120,9 +120,13 @@ static int blk_threads_up(void)
 	jobs_waiting = lkl_host_ops.sem_alloc(0);
 	if (!jobs_lock || !jobs_waiting)
 		return 0;
-	for (int i = 0; i < BLK_THREADS; i++)
-		if (lkl_host_ops.thread_create(blk_thread, NULL))
-			up = 1;
+	{
+		int n = lkl_blk_thread_count > 0 ? lkl_blk_thread_count : 2;
+
+		for (int i = 0; i < n; i++)
+			if (lkl_host_ops.thread_create(blk_thread, NULL))
+				up = 1;
+	}
 	blk_async = up > 0;
 	return blk_async;
 }

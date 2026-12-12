@@ -32,6 +32,17 @@ void gx_boot_splash_on_visible_frame(void);
 #define MAX_POOLS 64
 #define MAX_CALLBACKS 16
 #define FRAME_NS 16666666ULL
+/* Page-load CPU boost (host_busy), Firefox only: arm on the first main-window
+ * buffer after idle; ignore vsync-speed repaints (video, 60fps scroll) so they
+ * do not keep FastLoad on. Refresh at most every 2s on load-like commits; drop
+ * boost 3s after the last load-like commit. */
+#define WL_PAGE_BOOST_MIN_NS 2000000000ULL
+#define WL_PAGE_QUIET_NS 3000000000ULL
+#define WL_PAGE_LOAD_GAP_NS 200000000ULL   /* commit after this idle: navigation / paint burst */
+static u64 wl_page_last_buffer_ns;
+static u64 wl_page_last_boost_ns;
+static u64 wl_page_prev_commit_ns;
+static int wl_page_boosting;
 
 enum {
 	T_NONE, T_DISPLAY, T_REGISTRY, T_COMPOSITOR, T_SHM, T_POOL, T_BUFFER, T_SURFACE,
@@ -460,6 +471,15 @@ static void compose(void)
 
 	if (!window)
 		return;
+	if (gmem_firefox && wl_page_boosting && wl_page_last_buffer_ns) {
+		u64 now = host_now_ns();
+
+		if (now - wl_page_last_buffer_ns > WL_PAGE_QUIET_NS) {
+			host_busy(0);
+			wl_page_last_buffer_ns = wl_page_last_boost_ns = 0;
+			wl_page_boosting = 0;
+		}
+	}
 #ifdef GX_USE_BOREALIS
 	gx_boot_splash_on_visible_frame();
 #endif
@@ -532,6 +552,22 @@ static void show(struct object *surface, uint32_t surface_id)
 	if (!buffer || buffer->type != T_BUFFER)
 		return;
 	if (surface_id == main_surface) {
+		if (gmem_firefox && surface->pending && surface->pending != main_buffer) {
+			u64 now = host_now_ns();
+			u64 since = wl_page_prev_commit_ns ? now - wl_page_prev_commit_ns : WL_PAGE_LOAD_GAP_NS;
+
+			wl_page_prev_commit_ns = now;
+			/* Only a commit after WL_PAGE_LOAD_GAP_NS idle counts (navigation / burst).
+			 * Vsync-paced repaints do not extend host_busy or the quiet timer. */
+			if (since >= WL_PAGE_LOAD_GAP_NS) {
+				wl_page_last_buffer_ns = now;
+				if (!wl_page_last_boost_ns || now - wl_page_last_boost_ns >= WL_PAGE_BOOST_MIN_NS) {
+					host_busy(1);
+					wl_page_last_boost_ns = now;
+					wl_page_boosting = 1;
+				}
+			}
+		}
 		if (main_buffer && main_buffer != surface->pending)
 			event(main_buffer, 0, "");   /* wl_buffer.release */
 		main_buffer = surface->pending;

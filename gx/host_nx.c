@@ -187,7 +187,8 @@ void gx_boot_splash_on_visible_frame(void)
 #define KERNEL_ARGS_NOHZ "mem=" STR(KERNEL_MEM_MB) "M loglevel=5"
 static const size_t kernel_mem = (size_t)KERNEL_MEM_MB << 20;
 static size_t peak_host_heap, peak_heap_all;
-extern int lkl_blk_sync;   /* gx/lkl/virtio_blk.c */
+extern int lkl_blk_sync;        /* gx/lkl/virtio_blk.c */
+extern int lkl_blk_thread_count;
 /* Left to malloc for stacks (a megabyte a thread, eighty threads), libnx, the
  * GPU driver and the video decoder, whose pictures are here too: with 256 MB a
  * third 1080p video in a row left no stack for a new thread, and a game of a
@@ -9879,6 +9880,10 @@ static void run(void *arg)
 #ifdef GX_USE_BOREALIS
 	boot_list_progress(4, "Linux kernel");
 #endif
+	if (lkl_blk_thread_count <= 0) {
+		lkl_blk_thread_count = core_count > 4 ? 4 : core_count >= 2 ? core_count : 2;
+		host_log("gx: virtio-blk threads: %d\n", lkl_blk_thread_count);
+	}
 	host_log("gx: starting the kernel (%s)\n", strchr(experiment, 'h') ? KERNEL_ARGS_NOHZ : KERNEL_ARGS);
 	/* Where LKL's virtio devices tell the kernel they exist. */
 	lkl_host_ops.virtio_devices = lkl_virtio_devs;
@@ -9936,7 +9941,7 @@ static void run(void *arg)
 			profile_image.file = fopen(old_profile_path, "r+b");
 		}
 		if (profile_image.file) {
-			setvbuf(profile_image.file, NULL, _IOFBF, 1 << 16);
+			setvbuf(profile_image.file, NULL, _IOFBF, 1 << 20);
 			profile_grow_file(&profile_image);
 			profile_id = lkl_disk_add(&profile_disk);
 		}
@@ -10002,11 +10007,17 @@ static void run(void *arg)
 	if (disk_id >= 0) {
 		/* The card reads large pieces far faster than small ones, and what
 		 * is read of the root is mostly whole programs and libraries. */
-		int fd = lkl_sys_open("/sys/block/vda/queue/read_ahead_kb", LKL_O_WRONLY, 0);
+		static const char *blk_ra[] = { "/sys/block/vda/queue/read_ahead_kb",
+						"/sys/block/vdb/queue/read_ahead_kb" };
+		int disks = profile_mounted && profile_id >= 0 ? 2 : 1;
 
-		if (fd >= 0) {
-			lkl_sys_write(fd, "2048\n", 5);
-			lkl_sys_close(fd);
+		for (int i = 0; i < disks; i++) {
+			int fd = lkl_sys_open(blk_ra[i], LKL_O_WRONLY, 0);
+
+			if (fd >= 0) {
+				lkl_sys_write(fd, "2048\n", 5);
+				lkl_sys_close(fd);
+			}
 		}
 	}
 	if (profile_mounted) {
